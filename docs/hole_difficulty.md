@@ -170,6 +170,7 @@ annotated.
 | `landing.py` | The landing table: every intent's perfect, windless rest from each lie at 8 base aims, cached under `.cache/difficulty/`; `scatter`, an intent's rests under a skill's timing errors |
 | `green.py` | A green solved whole: `build_pixel` plays every putt from a pixel once, `GreenSolver` values the green by lookups alone, at any skill |
 | `solver.py` | `HoleSolver`: states, the screen, racing, rounds of play in worker processes, value iteration, reach |
+| `native_solver.py` | Optional Rust kernels and the Python batch interface |
 
 `tools/research/difficulty.py` is the `golf-difficulty` CLI. `golf/core/rng.py` (the
 game's RNG and wind) and `golf/core/clubs.py` live outside `golf/core/patches/` so the
@@ -660,6 +661,33 @@ VIRTUAL_ENV=.cache/pypy uv pip install numpy py65 pillow
 PYTHONPATH=. .cache/pypy/bin/python -u -m tools.research.difficulty nes_open_us.nes \
     --course us --hole 1 --workers 16 --output us01.json
 ```
+
+**Native solver.** Add `--native` to build the dependency-free Rust library with
+Cargo and use it from CPython or PyPy. It batches calm shots, scores the
+landing-table screen and the green, and runs the off-green value sweeps.
+Behind-the-golfer collision scenes are outside the current difficulty model.
+The native physics returns the terminal registers used for the next shot,
+including water drops and bunker depth. The Python physics remains the
+frame-level reference. The native and Python backends share the landing and
+green cache formats. See `tests/integration/test_difficulty_native_rom.py`
+for native shot comparisons.
+
+For timings, add `--profile` to log wall time by phase and keep the worker
+count fixed across runs. Compare with and without `--native` under warm
+PyPy. Use an isolated working directory for a cold-cache comparison so the
+normal caches are available for the warm run. A cold landing table can be
+timed independently with `--build-table`. The logs and times above predate
+the Rust backend.
+
+On a Ryzen 9 5900X under PyPy, using 16 workers at skill 3, pin 0 and no
+wind, warm-cache wall times were 48 s for US 1, 153 s for US 12 and 203 s for
+Mario Open France 18. The paired Python run of US 1 took 304 s. US 12 and
+France 18 took 1,414 s and 2,086 s in the archived runs. All three kept the
+same tee shot and expected strokes to the displayed precision. The native
+US 1 landing and green tables took 22 s and 12 s to build, respectively, and
+matched the existing caches. Across rounds, workers share each state's
+near-pin and scatter results. That saved time on long holes and increased
+peak process memory in these runs.
 
 ## Future work
 
