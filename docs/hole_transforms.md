@@ -177,3 +177,23 @@ uv run golf-write nes_open_us.nes courses/uk-wet/ -o uk-wet.nes
 ```
 
 `golf-editor <hole.json>` opens a written hole directly.
+
+## Candidates
+
+Transforms considered and not built.
+
+- **Shrinking greens.** `golf/algorithms/green_scale.py` already shrinks a green to a
+  smaller copy of itself, slopes cropped and pins moved in, and every vanilla green
+  shrinks legally at a factor of 0.6 ([feature_brush.md](feature_brush.md#scaling-a-green)).
+  Greens shrunk to Pebble Beach's size play about 0.12 strokes a hole harder at skill 3
+  ([hole_difficulty.md](hole_difficulty.md#small-greens)). As a transform it would need:
+  - **The uncovered ground chosen**, not left to whatever the terrain holds under the
+    old green, which varies from light rough to a ring of deep rough and decides much of
+    the effect. Light rough everywhere, or the ground round the old green carried in, are
+    the obvious choices; either has to look right in the hole's palettes.
+  - **A size rule** that suits greens already small, such as a scale drawn within a
+    range with a floor on the surface, rather than one target area.
+  - **No failure.** `scale_green` raises when a pin has no clear spot; a transform would
+    back off the scale or leave the hole as it is.
+  - **Its place in the order** beside `mirror@1` and the hazard redraws, and a chance in
+    the settings beside theirs (ADR 0025).

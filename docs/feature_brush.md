@@ -4,7 +4,8 @@ The editor tool that paints fairways, bunkers and water as shapes, and the fit b
 that chooses their border tiles. The decision and what was turned down are in ADR 0013.
 The Out of Bounds Brush paints out-of-bounds ground the same way and draws its line
 ([below](#out-of-bounds-brush), ADR 0014). The Green Brush paints a green's putting
-surface and draws the fringe round it ([below](#green-brush), ADR 0020).
+surface and draws the fringe round it ([below](#green-brush), ADR 0020), and its erase
+shrinks a green to a smaller copy of itself ([below](#scaling-a-green)).
 
 ## Using it
 
@@ -371,3 +372,38 @@ A stroke takes a median of 11 ms and at most 49 ms, over 432 random strokes.
   (`GREEN_MARGIN`), so that the fringe closes there; putting surface already at the
   edge is left as it is.
 - Slopes under a moved fringe are lost, and new putting surface is always flat.
+
+### Scaling a green
+
+`golf/algorithms/green_scale.py` shrinks a green with the brush's erase, and
+`golf-green-scale` runs it on a hole file. It is not a hole transform or an editor tool
+yet; it was written for an experiment on Pebble Beach-sized greens (see
+[hole_difficulty.md](hole_difficulty.md#small-greens)).
+
+- **The outline.** The drawn putting surface is scaled by a factor (`scale_green`) about
+  a center, by default its center of mass, and everything outside the scaled outline is
+  erased, so the fringe is fitted round what is left. `scale_for_surface` finds the
+  factor for an area by bisection. One tile of putting surface is a course pixel, 2 x 2
+  yards or 36 square feet; an average Pebble Beach green, 3,500 square feet, is 97.
+- **Only shrinking.** The factor is above 0 and at most 1, so the surface kept is a
+  subset of the original: slopes stay where they were at their own size, cropped by the
+  smaller outline, not resampled.
+- **Pins** move toward the same center by the same factor, and further in, 2% of the
+  way at a time, until each is on putting surface with putting surface round it. A pin
+  that reaches the center without a clear spot, or a result that breaks any rule
+  `golf/formats/hole_check.py` holds a green to, is an error.
+- **The terrain is not touched.** The course view and the physics use the terrain
+  wherever the greens grid is rough, so the ground a shrink uncovers is whatever the
+  hole's terrain holds under the green box. The vanilla holes fill it unevenly: light
+  rough on most, deep rough all round US 2, a fairway's edge on some. That ground was
+  never in play before, and it decides much of what a shrink does to a hole.
+- **The course view's green** is drawn from the greens grid, every tile from `$30` up,
+  so it matches the shrunk green without any change to the terrain.
+
+```bash
+uv run golf-green-scale courses/us/hole_07.json small.json --surface 97 --render
+```
+
+`--render` writes the putting view and the course view round the green, before beside
+after. Every vanilla green shrinks legally at a factor of 0.6
+(`tests/unit/test_green_scale.py`).

@@ -31,6 +31,7 @@ golf-dump = "tools.dump:main"
 golf-dump-jp = "tools.dump_jp_courses:main"
 golf-write = "tools.write:main"
 golf-transform = "tools.transform:main"
+golf-green-scale = "tools.green_scale:main"
 golf-visualize = "tools.visualize:main"
 golf-render-web = "tools.render_web:main"
 

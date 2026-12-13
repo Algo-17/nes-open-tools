@@ -1040,3 +1040,48 @@ Mario France 3rd is the same hole changed (`data/catalog/curation.json`), and th
 now agree: 5.793 and 5.737, both with a medium wood from the tee aimed well left of the
 pin (aims 224 and 220). The 12th's play still visits 23 never-valued spots 0.027 times
 a hole, the most of any hole (**Data**).
+
+### Small greens
+
+An average Pebble Beach green is 3,500 square feet of putting surface, the smallest on
+the PGA Tour; that is 97 tiles of the game's putting surface, at 2 x 2 yards a tile. The
+vanilla NES Open greens average 227-271 tiles of putting surface by course (Japan, US,
+U.K.), and the smallest, the Japan 16th, has 145. Nine holes, a par 3, 4 and 5 from each
+NES Open course, each with the green whose size (in tiles of lie 6) is closest to its
+course's average, had their green shrunk to 97 tiles of putting surface with
+`golf-green-scale` ([feature_brush.md](feature_brush.md#scaling-a-green)): scales of
+0.58-0.69, pins moved in with the green and none further. They were solved at skill 3
+from pin 0 with no wind, against the archived solves (**Data**), which the physics
+changes since leave as they are.
+
+| Hole | Par | Vanilla | Small green | Change | Ground the shrink uncovered |
+|------|-----|---------|-------------|--------|-----------------------------|
+| NES US 7th | 3 | 3.153 | 3.140 | -0.013 | light rough, some trees in deep rough |
+| NES Japan 6th | 3 | 2.871 | 2.978 | +0.107 | light rough and a fairway's edge |
+| NES U.K. 4th | 3 | 2.954 | 3.048 | +0.094 | light rough and deep rough |
+| NES US 13th | 4 | 4.011 | 4.197 | +0.186 | light rough |
+| NES Japan 15th | 4 | 4.152 | 4.253 | +0.101 | light rough |
+| NES U.K. 6th | 4 | 3.696 | 3.934 | +0.238 | light rough, a fairway's edge, deep rough |
+| NES US 2nd | 5 | 4.454 | 4.614 | +0.160 | deep rough |
+| NES Japan 12th | 5 | 4.637 | 4.715 | +0.078 | light rough |
+| NES U.K. 3rd | 5 | 5.043 | 5.127 | +0.084 | light rough |
+
+- **About 0.12 a hole**, two strokes a round: +0.06 a par 3, +0.18 a par 4 and +0.11 a
+  par 5. A par 4's approach is the longest full shot at the green.
+- **Fewer greens, more chips, fewer putts.** Every hole's play visits the green less
+  (putts a hole, roughly: the U.K. 3rd 1.42 to 1.15) and spots off it more, 0.2-0.4 a
+  hole on all but the US 7th, while a spot off the green is worth about what it was. A putt on 8 of the 9
+  small greens is worth less than one on the vanilla green.
+- **The uncovered ground decides much of it.** A shrink leaves the terrain under the old
+  green in play, and the vanilla holes fill it unevenly. The US 7th's misses landed in
+  light rough where they had run off the vanilla green into deep rough (deep rough
+  visits 0.44 to 0.27 a hole), which canceled the smaller target; the US 2nd's green
+  is ringed by deep rough (visits 0.89 to 1.17). Hazards stay where they were, so a
+  shrunk green sits further from its bunkers and water than the vanilla one.
+- **Chipping from the old green did not help.** Every spot on the US 7th that went from
+  putting surface to rough and was visited is worth more strokes as a chip than it was
+  as a putt (the most visited, 1.195 to 1.708).
+
+The solves are in `.cache/difficulty/solves/small_greens/`, uncommitted. A transform
+that shrinks greens for the randomizer would have to choose what the uncovered ground
+becomes ([hole_transforms.md](hole_transforms.md#candidates)).
