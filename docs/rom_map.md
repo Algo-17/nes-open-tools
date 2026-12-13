@@ -99,6 +99,7 @@ Byte-level layout of the course data banks: the `nes-open-golf-rom-layout` skill
 | Trees | 15 | `$F632` `ReadTreePixelColor`, `TreeColorMaskTable` (`$F3E2`) | |
 | Wind | 15, 13 | `$DA25` `WindAdjustmentRoutine`; anchors drawn at `$DBA0`, or read from the `wind_anchors` table at `$E00B`; manual wind bank 13 `$89C2`/`$89CF`; in flight bank 13 `$B4FF` `ApplyWindEffect`, its cos lookup `$E7C3` `LE7C3` over `TrigLookupTable` (`$E7CB`) | `wind.md`, `seeded_wind.md` |
 | Random par 5 / par 3 holes (tournament) | 15 | `$DA55` `PickRandomPar5AndPar3Holes` | |
+| Where par is consumed (par 6 audit) | 15, 2, 8, 11, 12, 13 | `ParTable` read at `$DA8C` (contest picker, loops until it draws a 5 and a 3), `$DABE` (`Par` `$0109`), bank 2 `$AF00` (scorecard header digit) and `$B1AD` (`ScoreVsParMarkerTable`, 5 entries, `par - strokes` clamped only when over par). `Par` read at bank 8 `$9B33` (`MaybeSaveNotableScoreReplay`, `par - strokes` indexes the 4-entry `ReplaySaveHeaderPtrTable`), bank 12 `$B301` (`strokes - par + 4` into `HoleResultStringPtrTable`, clamped high only), bank 13 `$BEE4` (caddie "for par/birdie/eagle", unmatched values draw nothing), bank 11 `$BF33` (par-or-better count), bank 13 `$814F` (running par sum `$04DC`), bank 2 `$B2BF`, and the digits at bank 12 `$ACC7` and bank 13 `$9C0E` | `thoughts_on_par_6.md` |
 | Course music | 15 | `$D9FE` `StartCourseBgm`, `CourseBgmTable` | `music_format.md` |
 
 ## The round (bank 13)

@@ -1,6 +1,7 @@
 # Thoughts on Par 6
 
-> **Note**: This document was written by Codex after a high-level design discussion.
+> **Note**: This document was written by Codex after a high-level design discussion. Its
+> "Mechanical questions in the ROM" section was written by Claude, at jdharms's request.
 
 This is a design note, not an implementation plan. Nothing here commits the randomizer
 to supporting par 6, identifies any hole as a par 6, or chooses a generation algorithm.
@@ -371,24 +372,63 @@ families more, not less, plausible.
 
 ## Mechanical questions in the ROM
 
-The storage format does not immediately rule out par 6. Per-hole par is a byte in
-`TABLE_PAR` at `$DD05`, and `CoursePatch` supports two-digit course totals from 10 through
-99. A rudimentary write-and-play test with a par-6 hole showed no visible problem.
+The storage format does not rule out par 6. Per-hole par is a byte in `ParTable` at
+`$DD05`, and `CoursePatch` supports two-digit course totals from 10 through 99. Every
+reader of `ParTable` and of its RAM copy `Par` (`$0109`) has been traced statically. That
+means disassembly and reference searches, not Mesen breakpoints. `docs/rom_map.md`
+lists the sites under "Where par is consumed". The result:
 
-That is not sufficient verification. Before committing, the relevant ROM behavior should
-be traced and tested thoroughly, including:
+- **Par or worse is safe.** Every over-par index is clamped. The hole result text caps at
+  TRIPLE BOGEY and shows a number past it, and the scorecard marker caps at
+  bogey-or-worse.
+- **Three under is safe.** A par 6 in 3 gives the same −3 that a par 4 ace or a par 5 in 2
+  already gives.
+- **The displays are safe.** The par digit on the signpost (bank 12 `$ACC7`), the HUD
+  (bank 13 `$9C0E`) and the scorecard header (bank 2 `$AF00`) is a single digit.
+- **The arithmetic is safe.** These sites do plain arithmetic on par: the par-or-better
+  count (bank 11 `$BF33`), the running par sum `$04DC` (bank 13 `$814F`) and the
+  scorecard totals (bank 2 `$B2BF`).
+- **The caddie's line is safe.** The caddie's "for par / birdie / eagle" line (bank 13
+  `$BEE2`) draws nothing for an index it has no text for. A vanilla par 5 tee shot already
+  lands there.
 
-- every use of the per-hole par value;
-- any lookup table indexed directly or indirectly by par;
-- relative-to-par score calculations and their clamps;
-- all scorecard, signpost and results displays;
-- stroke limits, records, statistics and saved data that remain reachable;
-- one- and two-player stroke play over a complete round;
-- totals above 72, if variable course par is allowed.
+Three tables sized for par 3 to 5 can be overrun, but only by a score four or five under
+par:
 
-The dangerous case is code that assumes the only possible values are 3, 4 and 5 and uses
-par to index a three-entry table. A successful visual smoke test would not necessarily
-exercise every such path.
+| Site | Index | A 2 on a par 6 (−4) | An ace on a par 6 (−5) |
+|---|---|---|---|
+| Hole result text, bank 12 `$B300` | `strokes - par + 4` into `HoleResultStringPtrTable`, clamped high only | index 0: shows **HOLE IN ONE** and gets the ace's entry in `HoleResultMusicTable` | correct: an ace is checked first |
+| Scorecard marker, bank 2 `$B1AD` | `par - strokes` into the 5-entry `ScoreVsParMarkerTable`, clamped only when over par | index 4: the **bogey-or-worse** marker | index 5: one byte past the table, tile `$00` |
+| Replay save, bank 8 `$9B21` `MaybeSaveNotableScoreReplay` | `par - strokes` into the 4-entry `ReplaySaveHeaderPtrTable` | index 4: pointers read from the next tables. A header byte lands in SRAM at `$6FB0`, the saved ace replays' data, and one byte lands in RAM `$0607` | correct: an ace is saved as an ace |
+
+The replay save runs only for player 1, and only while `$065C` is set. That still makes
+the −4 row the only case that corrupts data. The other two are wrong text and marker
+tiles. The marker table's overrun already happens in vanilla: a par 5 ace is index 4, the
+bogey-or-worse marker.
+
+None of these matter unless a 2 is a realistic score on a par 6. If it is, each fix is
+small:
+
+- clamp the result index at 0 from below;
+- clamp the marker index;
+- cap the replay index at 3, so a −4 saves as an albatross.
+
+The tournament contest picker `PickRandomPar5AndPar3Holes` (`$DA55`) keeps drawing
+random holes until it finds a par 5, then a par 3. On a course with no par 5 it never
+returns. That includes a course whose long holes are all par 6, and executive or par 3
+courses too. The picker runs only in `GolfGameMode` 1 and 2. Only the main menu's
+TOURNAMENT entry sets those modes, and `menu_trim` removes that entry from every
+randomizer build. Any later contest feature needs the fallback that
+[planning/contest_holes.md](planning/contest_holes.md) plans for a course without the
+drawn kind of hole, and that fallback must treat par 6 as not par 5.
+
+Still unchecked:
+
+- reads of par that go through a pointer or a copy the reference search cannot see;
+- one- and two-player stroke play over a complete round with a par 6, in an emulator;
+- the scorecard's relative-to-par total, bank 2 `$B2B5`, which subtracts a literal 72
+  (`SBC #$48`) from the running par sum. This concerns totals other than 72, not par 6,
+  and seeds of par 68 to 76 already ship.
 
 ## Code boundaries affected by any eventual design
 
