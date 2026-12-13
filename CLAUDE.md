@@ -17,6 +17,8 @@ A toolset for reverse engineering, editing and patching the NES Open Tournament 
 - **Commands**: every CLI tool is indexed in `README.md`; each tool's `--help` is its
   full reference. Run them with `uv run <command>`.
 - **Docs**: `docs/README.md` indexes the design and reverse-engineering notes.
+- **Gameplay**: read `docs/gameplay_design_language.md` before designing, rating or
+  reasoning about holes or shot strategy; much of real-golf intuition is wrong here.
 - **The ROM**: `docs/rom_map.md` maps a topic to the bank, address and label to start
   from. Whenever you have to search the ROM to find where something lives, add a row
   there before you finish (`docs/jp_rom_map.md` for the Mario Open ROM).

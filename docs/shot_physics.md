@@ -231,7 +231,7 @@ to the left (`$C0`), as far as a diagonal tailwind (`$20`) takes it.
 | Water | 3, after a skip | — | 4 | 3 |
 | Out of bounds | `$14` | `$70` | 8 | 6 |
 
-- **Green**: the slope pushes the ball too. That model, and why it feels weak, is in
+- **Green**: the slope pushes the ball too. That model is in
   [green_slope_physics.md](green_slope_physics.md).
 - **Bunker**: the bounce and the spin are canceled on contact. How hard the ball hit
   (`$0C` and `$19` in the vertical speed's top byte) and the RNG decide `BunkerDepth` 0-2.
