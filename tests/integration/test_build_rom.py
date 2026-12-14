@@ -76,6 +76,7 @@ UNFINISHED_ORDER = [
     "signpost_random_banner",
     "signpost_color",
     "peach_dress",
+    "peach_eyes",
     "clubhouse_roof",
     "course_intro_sky",
     "scorecard_course_name",
@@ -217,18 +218,18 @@ def test_the_unfinished_build_is_deterministic(
     assert build_unfinished(jp_manifest, catalog, store, vanilla).ips == unfinished.ips
 
 
-def test_build_version_nine_golden_unfinished_ips_hashes(
+def test_build_version_ten_golden_unfinished_ips_hashes(
     unfinished, jp_manifest, nes_manifest, catalog, store, vanilla
 ):
-    assert BUILD_VERSION == 9
+    assert BUILD_VERSION == 10
     assert any(str(slot.id) == "jp_france/18" for slot in jp_manifest.course.holes)
     nes = build_unfinished(nes_manifest, catalog, store, vanilla)
     assert {
         "jp_france_18": hashlib.sha256(unfinished.ips).hexdigest(),
         "nes_only": hashlib.sha256(nes.ips).hexdigest(),
     } == {
-        "jp_france_18": "815f48e0341fa1489eb5a88461d131dcc499d0a9a08d3ee9faa295624ed9e6b9",
-        "nes_only": "9b78e3b78c72368161c85ffcd8a7cf7b66f60d9ac65005fddf90b080e2ca520d",
+        "jp_france_18": "61233cfbcec9873988c365e4afe99196e709891ba244f8677ec79600af8a748b",
+        "nes_only": "a90c5798480509c3708455d1263e3b1e32cbe1fd43b1e288f0da9b9aa14aa8b1",
     }
 
 

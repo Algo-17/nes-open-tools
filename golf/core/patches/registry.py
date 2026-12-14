@@ -55,6 +55,7 @@ from .mercy_tap_in import mercy_tap_in_patches
 from .multi_bank import COURSE_MIRRORS_PATCH, MULTI_BANK_CODE_PATCH
 from .music_import import music_import_patch
 from .peach_dress import peach_dress_patch
+from .peach_eyes import DEFAULT_EYE_COLOR, peach_eyes_patch
 from .practice_swing import DEFAULT_HOLD_FRAMES, practice_swing_patch
 from .putting_practice import putting_practice_patches
 from .qr_credentials import load_credentials, qr_credentials_patch
@@ -249,6 +250,13 @@ class CourseIntroSkyParams:
 class PeachDressParams:
     #: one of peach_dress.DRESS_COLORS
     color: int
+
+
+@dataclass(frozen=True)
+class PeachEyesParams:
+    #: any NES color but a spare black (palettes.canonical_nes), Peach's skin ($36) and
+    #: hair ($28)
+    color: int = DEFAULT_EYE_COLOR
 
 
 @dataclass(frozen=True)
@@ -641,6 +649,12 @@ PATCH_SPECS: dict[str, PatchSpec[Any, Any]] = {
             "Recolor Peach's dress in the putting view to a curated NES color",
             PeachDressParams,
             lambda ctx, params: peach_dress_patch(params.color),
+        ),
+        PatchSpec(
+            "peach_eyes",
+            "Give Peach's irises their own color in the putting view, not her hair's",
+            PeachEyesParams,
+            lambda ctx, params: peach_eyes_patch(params.color),
         ),
         PatchSpec(
             "clubhouse_roof",

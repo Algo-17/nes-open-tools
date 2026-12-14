@@ -72,3 +72,11 @@ and 3, or anything below 0 (bogey or worse), "cup out". Its first line is writte
 swing begins and its second eight frames later, once the backswing has started. She
 blinks while `FrameCounter & $7F` is below 12 (her eyes are picked at `$BE22`), and the
 swing zeroes `FrameCounter` (`$AA1C`), so the swing's first frames always fall in a blink.
+
+Her open eyes (`$BF52`, tiles `$0A`-`$0C`) share sprite palette 1 with the rest of her
+head, white, skin and hair, so her 1-2 pixel irises are drawn in her hair color, `$28`.
+Every sprite palette on the green detail view is in use. Palette 2 is the ball's (white)
+and the flag's (white and red); the flag is drawn only while not putting, and Peach only
+while putting. The `peach_eyes` patch moves the iris tiles to palette 2 and, only while
+putting, loads skin and the iris color into its colors 2 and 3; see
+`golf/core/patches/peach_eyes.py`.

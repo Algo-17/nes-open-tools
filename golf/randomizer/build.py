@@ -7,7 +7,7 @@ The two-stage build: a manifest into an unfinished ROM, and an unfinished ROM in
   swing view HUD, RC for the course on the in-game HUD, the round stats the QR code
   sends (fairways hit and penalty strokes), the scorecard QR image with
   its credential placeholders at the fill, the signpost banner and the seed's color for
-  its brick, the seed's color for Peach's dress, the seed's color for the club house roof
+  its brick, the seed's color for Peach's dress, an iris color for her eyes, the seed's color for the club house roof
   in the walk-out scene, Mario Open's sky over the course name
   on the course intro scene (ADR 0019), the magic words on the menus and scorecard, and
   the new-save options routine with its table at the vanilla values. A seed with club rules leaves CHOOSE CLUBS out of the club house, so the bag
@@ -62,6 +62,7 @@ from golf.core.patches import (
     mercy_tap_in_patches,
     music_import_patch,
     peach_dress_patch,
+    peach_eyes_patch,
     qr_credentials_patch,
     scorecard_course_name_patch,
     seeded_wind_patch,
@@ -101,7 +102,7 @@ SIGNPOST_ART = (
 MAX_SEED_ID = (1 << (8 * payload.SEED_ID_LEN)) - 1
 MAX_PLAYER_ID = (1 << (8 * payload.PLAYER_ID_LEN)) - 1
 #: the unfinished-ROM recipe this release implements
-BUILD_VERSION = 9
+BUILD_VERSION = 10
 #: the interface current unfinished ROMs expose to the per-download finisher
 FINISH_ABI_VERSION = 2
 
@@ -289,6 +290,7 @@ def unfinished_steps(
         signpost_step(vanilla),
         signpost_color_patch(course.signpost_color),
         peach_dress_patch(course.dress_color),
+        peach_eyes_patch(),
         clubhouse_roof_patch(course.roof_color),
         intro_sky_step(),
         scorecard_course_name_patch(title=scorecard_title(course.magic_words)),

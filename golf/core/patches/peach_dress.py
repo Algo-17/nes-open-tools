@@ -6,8 +6,8 @@ Peach's dress: recolor the Princess Peach sprite in the putting view's left pane
 sprite palette 0, and it uses only color 1 of that palette. `LoadGreenDetailViewTileset`
 copies `GreenDetailPaletteData` (`$95FE`, 32 bytes) into `PaletteBuffer` whenever the
 green detail view is drawn, so the dress is the single byte at `$960F`, vanilla `$25`.
-Nothing else on the putting screen uses that palette entry: the flag and ball are
-palette 3.
+Nothing else on the putting screen uses that palette entry; `peach_eyes.py` lists who
+uses each sprite palette there.
 
 Only the curated colors below are accepted. They are the 54 non-black NES colors less
 her skin (`$36`) and hair (`$28`), and less one of each pair that looks the same as
