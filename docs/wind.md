@@ -178,7 +178,7 @@ $E7C3  18 69 40   CLC / ADC #$40    ->    49 40 EA   EOR #$40 / NOP
 
 `LE7C3` has one other caller, `CalcLaunchVector` at bank 13 `$AEA2`, which passes the launch angle: `ClubLoftIndexTable[club]` plus or minus `ClubHiLoStepTable[club]`, `$00`-`$27` over the 16 clubs. Below `$40` the two forms read the same entry, so launches are unchanged.
 
-Every randomizer seed from unfinished build version 6 has the patch (`docs/manifest.md`, **Schema history**). `tests/integration/test_wind_fix_rom.py` runs `LE7C3` and `ApplyWindEffect` from the patched ROM under py65. The Python physics model ports the vanilla lookup and does not describe a patched ROM (`docs/shot_physics.md`).
+Every randomizer seed from unfinished build version 6 has the patch (`docs/manifest.md`, **Schema history**). `tests/integration/test_wind_fix_rom.py` runs `LE7C3` and `ApplyWindEffect` from the patched ROM under py65. The Python physics model reads which lookup a ROM has, so it describes the wind of a patched ROM as well as the vanilla one (`docs/shot_physics.md`); `tests/physics/test_shot_rom.py` checks it against the patched ROM frame by frame.
 
 ## Not verified
 

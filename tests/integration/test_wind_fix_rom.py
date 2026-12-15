@@ -6,6 +6,14 @@ import pytest
 from py65.devices.mpu6502 import MPU
 
 from golf.core.patches import WIND_FIX_PATCH, PatchStack
+from golf.core.patches.wind_fix import (
+    COS_LOOKUP_ADDR,
+    FIXED_COS_LOOKUP,
+    VANILLA_COS_LOOKUP,
+)
+from golf.core.rom_reader import RomReader
+from golf.physics import tables as physics_tables
+from golf.physics.tables import PhysicsTables
 
 ROM_PATH = Path(__file__).resolve().parents[2] / "nes_open_us.nes"
 
@@ -135,3 +143,27 @@ def test_each_direction_pushes_toward_its_own_quadrant(fixed):
             else (-1 if (direction + 0x40) & 0x80 == 0 else 1)
         )
         assert (sign(x), sign(y)) == (expected_x, expected_y), hex(direction)
+
+
+def test_the_physics_model_knows_the_patch_bytes():
+    """`golf.physics` cannot import the patch, so it keeps its own copy."""
+    assert physics_tables.COS_LOOKUP == COS_LOOKUP_ADDR
+    assert physics_tables.VANILLA_COS_LOOKUP == VANILLA_COS_LOOKUP
+    assert physics_tables.WRAPPING_COS_LOOKUP == FIXED_COS_LOOKUP
+
+
+@pytest.mark.parametrize("which", ["vanilla", "fixed"])
+def test_the_physics_model_reads_the_lookup_the_rom_has(request, which):
+    """Every angle the lookup's callers pass ($00-$7F), on both ROMs."""
+    rom = request.getfixturevalue(which)
+    tables = PhysicsTables.from_rom(RomReader.from_bytes(rom))
+    assert tables.cos_wraps == (which == "fixed")
+    for angle in range(0x80):
+        assert tables.cos(angle) == cos_lookup(rom, angle), hex(angle)
+
+
+def test_the_physics_model_refuses_a_lookup_it_does_not_know(vanilla):
+    rom = bytearray(vanilla)
+    rom[HEADER + 15 * BANK + COS_LOOKUP - 0xC000] = 0xEA
+    with pytest.raises(ValueError, match="unrecognized cos lookup"):
+        PhysicsTables.from_rom(RomReader.from_bytes(bytes(rom)))

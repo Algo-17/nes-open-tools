@@ -23,8 +23,9 @@ unchanged. `find-refs` shows no third reference, which is static analysis only. 
 played a build 6 seed with the wind at 9 left and 9 right, and the drift looked correct
 (`docs/wind.md`, **Not verified**).
 
-The Python physics model (`golf/physics/`) ports the vanilla lookup, overrun included,
-so it does not describe the wind on a ROM with this patch (`docs/shot_physics.md`).
+The Python physics model (`golf/physics/`) reads these three bytes from the ROM it is
+given and models whichever lookup is there (`PhysicsTables.cos`); it keeps its own copy of
+the bytes, which `tests/integration/test_wind_fix_rom.py` checks against these.
 """
 
 from golf.core import rom_utils

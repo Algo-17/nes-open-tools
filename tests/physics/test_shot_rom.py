@@ -7,11 +7,12 @@ physics register to agree after every frame.
 """
 
 import random
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
 import pytest
 
+from golf.core.patches import WIND_FIX_PATCH, PatchStack
 from golf.core.rom_reader import RomReader
 from golf.physics import (
     PUTTER,
@@ -43,6 +44,13 @@ def rom() -> RomReader:
 @pytest.fixture(scope="module")
 def tables(rom) -> PhysicsTables:
     return PhysicsTables.from_rom(rom)
+
+
+@pytest.fixture(scope="module")
+def wind_fix_rom() -> RomReader:
+    """The vanilla ROM with `wind_fix`, as randomizer seeds carry it, built in memory."""
+    vanilla = Path(ROM_PATH).read_bytes()
+    return RomReader.from_bytes(PatchStack([WIND_FIX_PATCH]).build(vanilla).rom)
 
 
 @dataclass(frozen=True)
@@ -151,3 +159,17 @@ def test_full_power_straight_shot(rom, tables, club, launch_lie):
 def test_random_shot(rom, tables, seed):
     shot, ground, launch = random_case(seed)
     play_both(rom, tables, shot, ground, launch)
+
+
+@pytest.mark.parametrize("seed", range(64))
+def test_random_shot_with_wind_fix(wind_fix_rom, seed):
+    """
+    Random shots on a ROM with `wind_fix`, half of them in the eight wind
+    directions it changes (`$40`-`$70` and `$C0`-`$F0`).
+    """
+    shot, ground, launch = random_case(seed)
+    if seed % 2 == 0:
+        rng = random.Random(seed)
+        direction = rng.choice([0x40, 0x50, 0x60, 0x70]) | rng.choice([0x00, 0x80])
+        shot = replace(shot, wind_direction=direction, wind_speed=rng.randint(5, 9))
+    play_both(wind_fix_rom, PhysicsTables.from_rom(wind_fix_rom), shot, ground, launch)

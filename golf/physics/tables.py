@@ -28,11 +28,22 @@ GOLFER_BANK = 8
 TRIG_TABLE = 0xE7CB
 TRIG_TABLE_READ_LENGTH = 0x100
 
+#: `LE7C3` (fixed $E7C3), the cos lookup's first three bytes. The vanilla ROM
+#: adds $40 to the angle (`CLC / ADC #$40`); the `wind_fix` patch EORs it
+#: (`EOR #$40 / NOP`), which wraps within the table. Copied from
+#: `golf/core/patches/wind_fix.py`, which this package cannot import (it must
+#: run under PyPy); a test keeps the two in step.
+COS_LOOKUP = 0xE7C3
+VANILLA_COS_LOOKUP = bytes([0x18, 0x69, 0x40])
+WRAPPING_COS_LOOKUP = bytes([0x49, 0x40, 0xEA])
+
 
 @dataclass(frozen=True)
 class PhysicsTables:
     trig: bytes
     """`TrigLookupTable`; entries 128+ are code bytes, see `TRIG_TABLE`."""
+    cos_wraps: bool
+    """Whether `LE7C3` wraps its index within the table, as `wind_fix` makes it."""
     club_loft: bytes
     """`ClubLoftIndexTable` $B8B1: launch angle per club, in 1/256 turns."""
     penalty_to_first_bounce: bytes
@@ -100,6 +111,7 @@ class PhysicsTables:
 
         return cls(
             trig=rom.read_fixed(TRIG_TABLE, TRIG_TABLE_READ_LENGTH),
+            cos_wraps=_cos_wraps(rom.read_fixed(COS_LOOKUP, 3)),
             club_loft=bank(0xB8B1, 16),
             penalty_to_first_bounce=bank(0xB8C1, 12),
             club_distance=bank(0xB8CD, 15),
@@ -132,6 +144,24 @@ class PhysicsTables:
         """|sin| over a half turn: `TrigLookupTable[angle & $7F]`."""
         return self.trig[angle & 0x7F]
 
-    def cos_unmasked(self, angle: int) -> int:
-        """`LE7C3`: table[angle + $40], reading past the table when angle >= $40."""
+    def cos(self, angle: int) -> int:
+        """
+        `LE7C3`, for an angle below $80 as both its callers pass. On the
+        vanilla ROM it is table[angle + $40], reading past the table when
+        angle >= $40; with `wind_fix` it is table[angle EOR $40].
+        """
+        if self.cos_wraps:
+            return self.trig[(angle ^ 0x40) & 0x7F]
         return self.trig[(angle + 0x40) & 0xFF]
+
+
+def _cos_wraps(code: bytes) -> bool:
+    """Which cos lookup the ROM has at `LE7C3`; any other code is an error."""
+    if code == VANILLA_COS_LOOKUP:
+        return False
+    if code == WRAPPING_COS_LOOKUP:
+        return True
+    raise ValueError(
+        f"unrecognized cos lookup at ${COS_LOOKUP:04X}: {code.hex(' ')}; "
+        "the physics model knows the vanilla one and wind_fix's"
+    )

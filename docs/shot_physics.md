@@ -199,9 +199,11 @@ almost due right instead of diagonally. Wind anchors are multiples of `$10`, so 
 possible directions are affected.
 
 The `wind_fix` patch corrects the lookup, and every randomizer seed from unfinished build
-version 6 has it ([wind.md](wind.md), **The fix**). The Python model ports the vanilla
-lookup (`PhysicsTables.cos_unmasked`), so it gives the vanilla ROM's wind and is wrong
-about those eight directions on a patched ROM. With no wind the two agree.
+version 6 has it ([wind.md](wind.md), **The fix**). The Python model reads which lookup a
+ROM has from its bytes at `$E7C3` (`PhysicsTables.cos`), so it gives the wind of whichever
+ROM it is given, and refuses a ROM with any other code there. To model a seed's wind
+without a seed ROM, apply `WIND_FIX_PATCH` to the vanilla ROM in memory before building the
+tables. With no wind the two lookups agree.
 
 It matters for shots aimed up the screen. A high PW at medium speed goes 101 yards with no
 wind. With wind 9 it goes 87 yards in a pure crosswind to the right (`$40`), and 130 in one
