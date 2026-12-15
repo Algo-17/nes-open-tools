@@ -51,8 +51,9 @@ at least for now.
 - **The sky only on seeds that already require Mario Open.** The other seeds would keep
   a wrong course name, which is what the patch is for.
 - **A sky drawn from scratch.** A friend of jdharms drew one without seeing Mario Open
-  (`scene_uk-export.png`, 2026-10-07); it fits the patch and runs. jdharms chose Mario
-  Open's sky for now. `read_sky_image` exists because of it, and takes any such image.
+  (`renders/course_intro/scene_uk_custom_sky.png`, 2026-10-07); it fits the patch and
+  runs. jdharms chose Mario Open's sky for now. `read_sky_image` exists because of it,
+  and takes any such image.
 - **Reading the sky from the server's Mario Open ROM**, cached at startup, or dumped by
   `golf-rehydrate`. Either keeps the image out of the repository, and adds a second ROM
   the builder cannot work without. The music dumps in `data/music/` are already Mario
