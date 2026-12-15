@@ -3,8 +3,9 @@
 > **Note**: This document was written by Claude, from planning sessions with jdharms on
 > 2026-12-07 and 2026-12-08. It is the plan for two additions to competitive play
 > ([design.md](../competitive/design.md)): gross stroke play as a format of the daily,
-> and majors, four-round events scored as 72-hole gross stroke play. Not built. The ADRs
-> it needs are drafted below, under ADR drafts, and are not yet records.
+> and majors, four-round events scored as 72-hole gross stroke play. Gross stroke play
+> is built (development plan step 1, ADR 0047); majors are not. ADRs B and C are
+> drafted below, under ADR drafts, and are not yet records.
 
 ## Goal
 
@@ -77,14 +78,18 @@ Agreed with jdharms on 2026-12-07 and 2026-12-08.
   the last 9, 6, 3 and 1 holes in turn (`countback_key` with the sign turned), and
   players still tied share the position. `day_results` scores it when the day's rules
   list it.
-- **Storage.** A migration adds `gross_position` to `daily_results`, NULL on days whose
-  rules do not list the format. `score_day` fills it. A day opened before the release
-  keeps the formats it stored and shows no gross standing; nothing is backfilled.
-- **Winning.** Low gross is won in a field of at least `min_field`, like the day. The
-  day's `won` stays the net standing's.
-- **Pages.** `_daily_results.html` shows the gross standing beside the net one, under the
-  same spoiler rule (`scores_hidden`). The home page's podium for the previous day stays
-  net.
+- **Storage.** A migration adds `strokes`, `gross_position` and `gross_won` to
+  `daily_results`. `strokes` is filled on every day; `gross_position` and `gross_won`
+  are NULL on days whose rules do not list the format. `score_day` fills them. A day
+  opened before the release keeps the formats it stored and shows no gross standing;
+  nothing is backfilled.
+- **Winning.** Low gross is won in a field of at least `min_field`, like the day, by
+  every player in first after countback. The day's `won` stays the net standing's.
+- **Pages.** `_daily_results.html` shows the gross standing as its own table to the
+  right of the net standing, the viewer's matches moving to the row below: position,
+  player, strokes and score to par against the seed's par. It is under the same spoiler
+  rule (`scores_hidden`). The home page's podium for the previous day stays net, and a
+  round's own page shows only the net position.
 - **Records.** Low gross wins become a career count of their own when records (tasks 25
   and 26) are built.
 
@@ -244,8 +249,8 @@ has not played it, except the entrants' totals, while the major is open.
 
 ## ADR drafts
 
-Not yet records. Each would be created with `golf-adr`, `proposed`, `--drafted-by
-Claude`, when the work starts.
+B and C are not yet records. Each would be created with `golf-adr`, `proposed`,
+`--drafted-by Claude`, when the work starts. A is ADR 0047.
 
 ### A: Gross stroke play is scored beside the net formats and never decides the day
 
@@ -262,8 +267,9 @@ Claude`, when the work starts.
   formats it opened with.
 - **Consequences.** A migration to `daily_results`. Records count low gross apart from
   daily wins.
-- **Revisit when** players treat low gross as the day's real result, or the field
-  splits into players who play only for one or the other.
+- **Revisit when** players treat low gross as the day's real result, the field splits
+  into players who play only for one or the other, or players want ties for low gross
+  settled another way than countback.
 
 ### B: A major is four dailies played as one event, open together for four days and scored as 72-hole gross stroke play
 
@@ -342,10 +348,11 @@ Claude`, when the work starts.
 Each item is about one pull request and ends with tests passing.
 
 1. **Gross stroke play.** `GROSS` and `stroke_play` with unit tests (ties, countback,
-   a field of one); the migration adding `gross_position`; `score_day`,
-   `load_day_results` and `_daily_results.html`; string keys. Server tests: a day opened
-   with the format shows it, one opened before does not, a void rescores it, and it is
-   hidden from a viewer who has not played. ADR A.
+   a field of one); the migration adding `strokes`, `gross_position` and `gross_won`;
+   `score_day`, `load_day_results` and `_daily_results.html`; string keys. Server tests:
+   a day opened with the format shows it, one opened before does not, a void rescores
+   it, and it is hidden from a viewer who has not played. ADR A. design.md (Formats, On
+   the site, Spoilers) and data_model.md (Results) in the same pull request.
 2. **Decisions on the open questions** that block building: course mode, the tie rule.
    ADRs B and C created as proposed.
 3. **The schedule.** The `majors` section in `daily_schedule.json` and its checks in

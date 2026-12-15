@@ -526,4 +526,23 @@ MIGRATIONS: list[str] = [
         paired_at TEXT NOT NULL
     ) WITHOUT ROWID;
     """,
+    # 17: gross stroke play (ADR 0047). Each result's total strokes, filled here for the
+    # results already stored, and the gross position and low gross win, NULL on a day
+    # whose rules do not list the format. No day is rescored: a day keeps the formats it
+    # opened with.
+    """
+    ALTER TABLE daily_results ADD COLUMN strokes INTEGER CHECK (strokes > 0);
+    ALTER TABLE daily_results ADD COLUMN gross_position INTEGER
+        CHECK (gross_position >= 1);
+    ALTER TABLE daily_results ADD COLUMN gross_won INTEGER CHECK (gross_won IN (0, 1));
+
+    UPDATE daily_results
+    SET strokes = (
+        SELECT sum(h.strokes)
+        FROM daily_cards c
+        JOIN rounds r ON r.public_id = c.round_public_id
+        JOIN round_holes h ON h.round_id = r.id
+        WHERE c.day = daily_results.day AND c.user_id = daily_results.user_id
+    );
+    """,
 ]

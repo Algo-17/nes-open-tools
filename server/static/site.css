@@ -1034,16 +1034,28 @@ article.daily-results tr[data-viewer] > :first-child {
   box-shadow: inset 3px 0 var(--pico-primary);
 }
 
-article.daily-results .points {
+article.daily-results .points,
+article.daily-results table.gross .total {
   font-weight: 600;
 }
 
-/* Two columns, the standing beside the viewer's matches, side by side on a wide screen;
-   each scrolls sideways inside its column rather than widening it. */
+/* Half Pico's padding beside each cell, so the standing and the gross standing fit side
+   by side on a desktop without scrolling. */
+article.daily-results table :is(th, td) {
+  padding-inline: calc(var(--pico-spacing) / 2);
+}
+
+/* At most two columns on a wide screen, one on a narrow one: the standing beside the
+   gross standing, the viewer's matches on the row below. Each table scrolls sideways
+   inside its column rather than widening it. */
 article.daily-results .results-columns {
+  --results-gap: calc(var(--pico-spacing) * 2);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  column-gap: calc(var(--pico-spacing) * 2);
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(max(18rem, calc((100% - var(--results-gap)) / 2)), 1fr)
+    );
+  column-gap: var(--results-gap);
 }
 
 article.daily-results .results-columns > * {

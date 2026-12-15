@@ -661,3 +661,37 @@ def test_an_action_inserts_with_an_empty_detail(submitter_db):
 def test_action_constraints(submitter_db, overrides):
     with pytest.raises(sqlite3.IntegrityError):
         insert_action(submitter_db, **overrides)
+
+
+def test_migration_seventeen_fills_each_stored_results_strokes_and_no_gross(db):
+    """Results stored before gross stroke play get their round's total, and no gross
+    position: a day keeps the formats it opened with (ADR 0047)."""
+    db.migrate(MIGRATIONS[:16])
+    _insert_version_one_rounds(db)
+    with db.transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO dailies (day, theme_name, request, opens_at, closes_at,
+                                 created_at)
+            VALUES ('2026-11-18', 'Theme', '{}', 'then', 'later', 'then')
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO daily_cards (day, user_id, round_public_id, created_at)
+            VALUES ('2026-11-18', 1, 'RoundOne01', 'then')
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO daily_results (day, user_id, points, position, skins, won)
+            VALUES ('2026-11-18', 1, 36, 1, 0, 0)
+            """
+        )
+
+    assert db.migrate(MIGRATIONS[:17]) == 17
+    with db.transaction() as conn:
+        row = conn.execute(
+            "SELECT strokes, gross_position, gross_won FROM daily_results"
+        ).fetchone()
+    assert tuple(row) == (72, None, None)

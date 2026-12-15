@@ -608,7 +608,7 @@ note = "h3 over the standing table, beside the viewer's matches"
 text = "Standings (Net Stableford)"
 
 [seed.results.position]
-note = "results column header; a player's position in the day's standing by Stableford points"
+note = "results column header, in the standing and the gross standing; a player's position in it (by Stableford points, or by strokes)"
 text = "Pos"
 
 [seed.results.position_shared]
@@ -623,8 +623,6 @@ text = "Player"
 note = "marker beside the day's winner (or each of them, when tied after countback)"
 text = "Winner!"
 
-
-
 [seed.results.points]
 note = "results column header; Stableford points, which decide the standing"
 text = "Pts"
@@ -633,12 +631,9 @@ text = "Pts"
 note = "results column header, in the standing and the skins list; skins won (carried skins included)"
 text = "Skins"
 
-
-
 [seed.results.your_matches]
 note = "h3 over the viewer's own matches against each other player in the field"
 text = "Your Matches (Net Match Play)"
-
 
 [seed.results.opponent]
 note = "matches column header; the other player (after 'vs'), linking to their round"
@@ -647,6 +642,22 @@ text = "Opponent"
 [seed.results.match_result]
 note = "matches column header; the match's result from the viewer's side, in golf notation (W 7&6, L 2 down, Halved), linking to the match's card"
 text = "Result"
+
+[seed.results.gross]
+note = "h3 over the gross standing, beside the standing: who shot the fewest strokes, ties broken by countback over the last 9, 6, 3 and 1 holes; never decides the day"
+text = "Standings (Gross)"
+
+[seed.results.gross_winner]
+note = "marker beside low gross's winner in the gross standing (or each of them, when tied after countback), in a field of at least 2; not the day's winner"
+text = "Low Gross"
+
+[seed.results.strokes]
+note = "gross standing column header; the round's total strokes, which decide it"
+text = "Strokes"
+
+[seed.results.to_par]
+note = "gross standing column header; the total against the seed's par, as +2, E or -1"
+text = "To Par"
 
 [seed.results.skins_heading]
 note = "summary of the collapsed list of who won each hole's skins; a down arrow marks a tied hole whose skin carried to the next"

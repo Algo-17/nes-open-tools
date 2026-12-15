@@ -1,5 +1,6 @@
 """The daily's formats: the standing with countback, skins with carryover, matches over
-all 18 and decided as match play states them, and a field too small to win."""
+all 18 and decided as match play states them, gross stroke play with countback, and a
+field too small to win."""
 
 from dataclasses import replace
 
@@ -10,8 +11,9 @@ from golf.ratings.formats import (
     match_play,
     skins,
     standing,
+    stroke_play,
 )
-from golf.ratings.rules import DailyRules
+from golf.ratings.rules import GROSS, MATCHES, SKINS, STANDING, DailyRules
 
 RULES = DailyRules(allowance=0.9)
 STROKE_INDEXES = list(range(1, 19))
@@ -169,3 +171,69 @@ def test_a_format_left_out_of_the_rules_is_not_scored():
         [card("ann", [3] * 18), card("bo", [4] * 18)], STROKE_INDEXES, rules
     )
     assert results.matches == [] and results.players["ann"].skins == 0
+
+
+def test_stroke_play_ranks_the_fewest_strokes_first():
+    assert stroke_play(
+        {"ann": [5] * 18, "bo": [4] * 18, "cy": [6] * 18}, COUNTBACK
+    ) == {"bo": 1, "ann": 2, "cy": 3}
+
+
+def test_a_tie_on_strokes_is_broken_by_the_fewest_on_the_back_nine():
+    ann = [4] * 9 + [5] + [4] * 8  # 73, 37 on the back
+    bo = [5] + [4] * 17  # 73, 36 on the back
+    assert stroke_play({"ann": ann, "bo": bo}, COUNTBACK) == {"bo": 1, "ann": 2}
+
+
+def test_the_last_hole_breaks_a_tie_the_last_three_do_not():
+    ann = [4] * 15 + [3, 5, 4]
+    bo = [4] * 15 + [4, 5, 3]
+    assert stroke_play({"ann": ann, "bo": bo}, COUNTBACK) == {"bo": 1, "ann": 2}
+
+
+def test_players_tied_on_strokes_past_countback_share_the_position():
+    same = [4] * 18
+    assert stroke_play(
+        {"ann": same, "bo": same, "cy": [3] * 18, "di": [5] * 18}, COUNTBACK
+    ) == {"cy": 1, "ann": 2, "bo": 2, "di": 4}
+
+
+def test_low_gross_is_scored_apart_from_the_net_standing():
+    # bo receives a stroke a hole: fewer strokes for ann, more points for bo
+    ann = replace(card("ann", [4] * 18), points=(1,) * 18)
+    bo = replace(card("bo", [5] * 18, handicap=18), nets=(4,) * 18, points=(2,) * 18)
+    results = day_results([ann, bo], STROKE_INDEXES, RULES)
+    a, b = results.players["ann"], results.players["bo"]
+    assert (a.strokes, a.gross_position, a.gross_won) == (72, 1, True)
+    assert (b.strokes, b.gross_position, b.gross_won) == (90, 2, False)
+    assert b.won and not a.won
+
+
+def test_a_field_of_one_wins_no_low_gross():
+    results = day_results([card("ann", [3] * 18)], STROKE_INDEXES, RULES)
+    ann = results.players["ann"]
+    assert (ann.gross_position, ann.gross_won) == (1, False)
+
+
+def test_tied_for_low_gross_after_countback_both_win_it():
+    same = [4] * 18
+    results = day_results([card("ann", same), card("bo", same)], STROKE_INDEXES, RULES)
+    assert results.players["ann"].gross_won and results.players["bo"].gross_won
+
+
+def test_a_day_without_gross_stroke_play_has_no_gross_results():
+    rules = replace(RULES, formats=(STANDING, MATCHES, SKINS))
+    results = day_results(
+        [card("ann", [3] * 18), card("bo", [4] * 18)], STROKE_INDEXES, rules
+    )
+    ann = results.players["ann"]
+    assert (ann.strokes, ann.gross_position, ann.gross_won) == (54, None, None)
+
+
+def test_gross_stroke_play_is_a_default_format():
+    assert GROSS in DailyRules(allowance=0.9).formats
+
+
+def test_a_day_stored_before_gross_stroke_play_keeps_its_formats():
+    stored = {"allowance": 0.9, "formats": ["standing", "matches", "skins"]}
+    assert GROSS not in DailyRules.from_json(stored).formats

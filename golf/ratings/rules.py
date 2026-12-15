@@ -12,6 +12,9 @@ from .params import Parameters
 STANDING = "standing"
 MATCHES = "matches"
 SKINS = "skins"
+#: gross stroke play, a standing by strokes beside the net one that never decides the
+#: day (ADR 0047)
+GROSS = "gross"
 
 
 @dataclass(frozen=True)
@@ -20,14 +23,14 @@ class DailyRules:
     #: Stableford points for a net par; one more for each stroke under, one fewer for
     #: each over, never below 0
     stableford_par: int = 2
-    formats: tuple[str, ...] = (STANDING, MATCHES, SKINS)
+    formats: tuple[str, ...] = (STANDING, MATCHES, SKINS, GROSS)
     #: the fewest players a day can be won in, or its skins won
     min_field: int = 2
     #: a tied hole's skin carries to the next; skins still carried after the last hole
     #: are won by nobody
     skins_carryover: bool = True
     #: countback breaks a tie in the standing by the points over each of these last
-    #: stretches of holes, in turn
+    #: stretches of holes, in turn, and one in gross stroke play by the strokes
     countback: tuple[int, ...] = (9, 6, 3, 1)
 
     @classmethod

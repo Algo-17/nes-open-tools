@@ -390,7 +390,8 @@ ORDER BY c.user_id
 
 def score_day(conn: sqlite3.Connection, day: str) -> None:
     """Rebuild a day's results from its filled cards whose rounds are recorded: the
-    standing, every pair's match and the skins, under the day's rules. A day withdrawn,
+    standing, every pair's match, the skins and the gross standing, under the day's
+    rules. A day withdrawn,
     or without rules, has none. The caller holds the transaction."""
     conn.execute("DELETE FROM daily_results WHERE day = ?", (day,))
     conn.execute("DELETE FROM daily_matches WHERE day = ?", (day,))
@@ -438,11 +439,24 @@ def score_day(conn: sqlite3.Connection, day: str) -> None:
     results = day_results(cards, stroke_indexes, rules)
     conn.executemany(
         """
-        INSERT INTO daily_results (day, user_id, points, position, skins, won)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO daily_results (
+            day, user_id, points, position, skins, won, strokes, gross_position,
+            gross_won
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         [
-            (day, user, r.points, r.position, r.skins, int(r.won))
+            (
+                day,
+                user,
+                r.points,
+                r.position,
+                r.skins,
+                int(r.won),
+                r.strokes,
+                r.gross_position,
+                None if r.gross_won is None else int(r.gross_won),
+            )
             for user, r in results.players.items()
         ],
     )
@@ -647,6 +661,12 @@ def fill_days(db: Database, rules: DailyRules) -> list[str]:
     return filled
 
 
+def to_par(strokes: int, par: int) -> str:
+    """A total against par as golf writes it: +2, E, -1."""
+    over = strokes - par
+    return "E" if over == 0 else f"{over:+d}"
+
+
 @dataclass(frozen=True)
 class CardRound:
     """A player's card on a day: their round on the day's seed, its total and the par."""
@@ -657,9 +677,7 @@ class CardRound:
 
     @property
     def to_par(self) -> str:
-        """The total against par as golf writes it: +2, E, -1."""
-        over = self.strokes - self.par
-        return "E" if over == 0 else f"{over:+d}"
+        return to_par(self.strokes, self.par)
 
 
 def card_for(db: Database, day: date, user_id: int) -> CardRound | None:
@@ -700,6 +718,22 @@ class StandingLine:
     #: whether another player shares the position after countback
     shared: bool
     skins: int
+    won: bool
+
+
+@dataclass(frozen=True)
+class GrossLine:
+    """One player's line in a day's gross standing (ADR 0047)."""
+
+    user_id: int
+    name: str
+    round_public_id: str
+    strokes: int
+    #: the total against the seed's par, as golf writes it: +2, E, -1
+    to_par: str
+    position: int
+    #: whether another player shares the position after countback
+    shared: bool
     won: bool
 
 
@@ -756,6 +790,9 @@ class DayResults:
     matches: dict[int, tuple[MatchLine, ...]]
     #: each hole's skins; empty when the field is too small to win any
     skins: tuple[SkinHole, ...]
+    #: the gross standing, fewest strokes first; empty on a day whose rules do not
+    #: list gross stroke play
+    gross: tuple[GrossLine, ...] = ()
 
     @property
     def podium(self) -> tuple[StandingLine, ...]:
@@ -765,7 +802,8 @@ class DayResults:
 
 _STANDING_SQL = """
 SELECT res.user_id, coalesce(u.global_name, u.username) AS name, c.round_public_id,
-       res.points, res.position, res.skins, res.won
+       res.points, res.position, res.skins, res.won, res.strokes, res.gross_position,
+       res.gross_won
 FROM daily_results res
 JOIN users u ON u.id = res.user_id
 JOIN daily_cards c ON c.day = res.day AND c.user_id = res.user_id
@@ -803,6 +841,14 @@ def load_day_results(db: Database, day: str) -> DayResults | None:
                 MatchLine(a, names[a], rounds[a], rounds[b], -lead, m["to_play"])
             )
         rules = _day_rules(conn, day)
+        par = conn.execute(
+            """
+            SELECT sum(h.par) FROM seed_holes h
+            JOIN daily_seeds s ON s.seed_id = h.seed_id AND s.replaced_at IS NULL
+            WHERE s.day = ?
+            """,
+            (day,),
+        ).fetchone()[0]
     positions = [r["position"] for r in rows]
     standing = [
         StandingLine(
@@ -825,6 +871,23 @@ def load_day_results(db: Database, day: str) -> DayResults | None:
                 skin_holes(nets, rules.skins_carryover), start=1
             )
         )
+    placed = [r for r in rows if r["gross_position"] is not None]
+    gross_positions = [r["gross_position"] for r in placed]
+    gross = tuple(
+        GrossLine(
+            user_id=r["user_id"],
+            name=r["name"],
+            round_public_id=r["round_public_id"],
+            strokes=r["strokes"],
+            to_par=to_par(r["strokes"], par),
+            position=r["gross_position"],
+            shared=gross_positions.count(r["gross_position"]) > 1,
+            won=bool(r["gross_won"]),
+        )
+        for r in sorted(
+            placed, key=lambda r: (r["gross_position"], r["name"].casefold())
+        )
+    )
     order = {line.user_id: i for i, line in enumerate(standing)}
     return DayResults(
         day=day,
@@ -836,6 +899,7 @@ def load_day_results(db: Database, day: str) -> DayResults | None:
             for user, ms in matches.items()
         },
         skins=skins,
+        gross=gross,
     )
 
 

@@ -52,7 +52,7 @@ Players are asked how a feature feels once it exists, not asked to design it.
 | Allowance | The share of a handicap a player receives. Below 100% it favors the stronger player |
 | Net score | Strokes on a hole less the handicap strokes received there |
 | Format | One way of scoring a daily's field. A daily is scored under several at once |
-| Result | What a format gives a player for one daily: a standing, a match against each other player, skins won |
+| Result | What a format gives a player for one daily: a standing, a match against each other player, skins won, a place by gross strokes |
 | Record | A count of results over time: career, by month, and head to head |
 
 ## Architecture
@@ -171,8 +171,8 @@ closing at 10:00 UTC the next day.
   scores and the Stableford points, subject to Spoilers below. `/me` shows the player's
   handicap index.
 - **A daily's seed page** shows its results under its banner: the standing beside the
-  viewer's own matches, best result first, and each hole's skins in a collapsed list,
-  subject to Spoilers below. Each match's result opens its card: the two players' scores
+  gross standing, the viewer's own matches, best result first, below them, and each
+  hole's skins in a collapsed list, subject to Spoilers below. Each match's result opens its card: the two players' scores
   hole by hole, the strokes received in the match and its state after each hole, as a
   match play scorecard.
 
@@ -604,8 +604,8 @@ newcomer. The numbers live in `golf/ratings/data/parameters.json`.
 worse) and a field of two.
 
 **Proposal.** One round is scored under several formats at once. A format is a way of
-reading the same field's net scores, so adding one costs a player nothing and asks
-nothing of them. Each daily produces three results for each player.
+reading the same field's scores, so adding one costs a player nothing and asks nothing
+of them. Each daily produces four results for each player: three net, and one gross.
 
 - **Standing**, by net Stableford points: 2 for a net par, 1 more for each stroke under,
   1 fewer for each stroke over, never below 0. A blowup costs one hole's points, and
@@ -626,8 +626,15 @@ nothing of them. Each daily produces three results for each player.
   backtest, without carryover, the strongest player wins 0.3 of a fair share with
   handicaps, and everyone else wins 0.15 to 0.3 of theirs without; carryover adds
   variance. Skins won are a career count and decide nothing else.
+- **Gross stroke play**, a standing by total strokes, fewest first, with ties broken
+  by countback on the fewest strokes over the last 9, 6, 3 and 1 holes, and players
+  still tied sharing the position (ADR 0047). Low gross is won in a field of at least 2,
+  and is a career count of its own. It never decides the day: the net standing does,
+  and only it is on the home page's podium. Days opened before it have no gross
+  standing.
 
-Turned down: gross play of any kind as the main competition, by constraint 1.
+Turned down: gross play of any kind as the main competition, by constraint 1. Gross
+stroke play beside the net formats stands with it, since it never decides the day.
 
 ## Incentives
 
@@ -720,8 +727,8 @@ does not want to see them.
 not submitted a round on it. That covers the seed page, other players' round pages and
 link preview cards, which never carry a score on any seed.
 
-Once a daily closes, nobody can join its field, and its standing is public: positions,
-names, Stableford points and skins, shown on the daily's page to anyone, and after
+Once a daily closes, nobody can join its field, and its standings are public: positions,
+names, Stableford points, skins and gross strokes, shown on the daily's page to anyone, and after
 launch posted to Discord. Its scorecards are collapsed for a viewer who has not played it, as on any seed,
 since a player may still play the seed as an ordinary round.
 

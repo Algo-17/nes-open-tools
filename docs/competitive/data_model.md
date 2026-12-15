@@ -6,7 +6,8 @@
 > `dailies`, `daily_seeds` and `daily_cards` without handicaps, in `server/dailies.py`),
 > and so are the ratings tables (migration 10, in `server/ratings.py`) and a day's rules
 > and filled cards (migration 11) and its results (migration 12), in
-> `server/dailies.py`, and round indexes (migration 13, in `server/round_indexes.py`).
+> `server/dailies.py`, round indexes (migration 13, in `server/round_indexes.py`), and
+> the gross standing's columns of the results (migration 17).
 > Records are proposed.
 
 ## The rule
@@ -23,7 +24,7 @@ moments it is fixed:
 | Open | The day's window, request, seed, the scoring and index rules | `dailies`, `daily_seeds` |
 | Scan, any seed | The index the player holds, and for a counted round its step: adjusted gross, differential, cut, and the index and low mark after it | `round_indexes` |
 | Scan, a daily | The index the card is scored with, the handicap and the net card | `daily_cards`, `daily_card_holes` |
-| Each card, and any later void or restore | The standing, matches and skins | `daily_results`, `daily_matches` |
+| Each card, and any later void or restore | The standing, matches, skins and the gross standing | `daily_results`, `daily_matches` |
 
 This follows ADR 0024, where a seed is what the site stored rather than a recipe to
 rebuild: a daily is what was stored when it opened, when each round arrived and when it
@@ -202,7 +203,7 @@ to the rows above being written once.
 
 | Table | Holds |
 |-------|-------|
-| `daily_results` | day, user: Stableford points, position after countback (ties past it shared), skins won (carried skins included), whether they won the day (a field of at least 2) |
+| `daily_results` | day, user: Stableford points, position after countback (ties past it shared), skins won (carried skins included), whether they won the day (a field of at least 2), total strokes, and the gross position after countback and whether they won low gross (a field of at least 2), both NULL on a day whose rules do not list gross stroke play (ADR 0047) |
 | `daily_matches` | day, the two users in id order: holes won by each over all 18, the winner (none when halved), and the margin and the holes left when the match was decided (7 and 6 for a win by 7 and 6; the margin at the 18th and 0 for a match that went there). Every pair of cards |
 
 - **Scoring is a pure function** of the day's filled cards whose rounds are recorded,
