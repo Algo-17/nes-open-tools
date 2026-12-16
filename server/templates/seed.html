@@ -93,7 +93,7 @@
     </div>
   </article>
 
-  {% if results %}{{ daily_results.results_article(results, viewer_id) }}{% endif %}
+  {% if results %}{{ daily_results.results_article(results, viewer_id, results_closed) }}{% endif %}
 
   {% set download = seed.download %}
   <section>

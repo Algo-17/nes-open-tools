@@ -101,7 +101,8 @@ def test_a_player_who_has_played_sees_the_standing_their_matches_and_skins(site,
     article = results(site, daily)
     assert article is not None
     assert len(standing_users(article)) == 2
-    assert "data-winner" in article and "data-viewer" in article
+    assert "data-leader" in article and "data-viewer" in article
+    assert "data-winner" not in article
     assert re.findall(r'data-result="(\w+)"', article) == ["win"]
     # dee's 4s beat eve's 5s on every hole: the match is over 10 up with 8 to play, and
     # its result opens the match's card
@@ -131,6 +132,21 @@ def test_once_closed_anyone_sees_the_standing_but_no_matches(site, daily, clock)
     assert "data-viewer" not in article
 
 
+def test_the_top_line_leads_while_open_and_wins_once_closed(site, daily, clock):
+    play(site, daily, "dee", 4, 12)
+    play(site, daily, "eve", 5, 13)
+    site.get("/auth/login", params={"as": "eve"})
+    article = results(site, daily)
+    assert article is not None
+    assert article.count("data-leader") == 1
+    assert "data-winner" not in article
+    clock.now = CLOSED
+    article = results(site, daily)
+    assert article is not None
+    assert article.count("data-winner") == 1
+    assert "data-leader" not in article
+
+
 def test_tied_holes_carry_their_skins(site, daily):
     play(site, daily, "dee", 4, 12)
     play(site, daily, "eve", 4, 13)
@@ -151,6 +167,7 @@ def test_a_field_of_one_has_a_standing_but_no_skins(site, daily):
     assert article is not None
     assert len(standing_users(article)) == 1
     assert "data-winner" not in article
+    assert "data-leader" not in article
     assert "skins-list" not in article
 
 
