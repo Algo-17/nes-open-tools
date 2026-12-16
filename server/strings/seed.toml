@@ -437,7 +437,7 @@ text = "Par 3 Course"
 
 [seed.details.mode_vanilla_course]
 note = "mode row value; one cartridge course as it is; {course} its name, {rom} its ROM title"
-text = "Vanilla"
+text = "Vanilla - {rom}: {course}"
 
 [seed.details.sources]
 note = "settings row label; where the holes were drawn from (ROM titles follow, and the community entry when chosen)"
