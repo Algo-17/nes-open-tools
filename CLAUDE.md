@@ -246,5 +246,10 @@ publishing a hole can rename a family and move a seeded draw (ADR 0023).
 
 ## Claude Code Preferences
 
-- **Commit messages**: Please do not author commit messages. I prefer to write them myself to capture the specific context and rationale.  Claude does not need to happily announce the fact that no commit has been made, it is assumed.
+- **Commits and pull requests**: Claude may create branches, commit, push them and open
+  pull requests, but only on a feature branch, one branch per issue unless told otherwise.
+  Claude never commits or pushes to `main` and never merges a PR; jdharms does both. A PR
+  whose change adds player-facing strings (placeholder keys awaiting wording) is opened as
+  a draft; otherwise it is opened ready for review. Before opening a PR,
+  `uv run golf-check` and `uv run pytest` must pass. The PR body says `Closes #N`.
 - **Updating documentation**: When planning changes that would contradict or obsolete information in this CLAUDE.md file, a nested one, a doc under `docs/`, or a skill, include a step in your plan to update it accordingly. This ensures documentation stays current with the codebase; the tests in `tests/meta/` can only check that references exist, not that what they say is still true.
