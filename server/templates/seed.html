@@ -61,6 +61,9 @@
             {% if day.withdrawn %}<mark>{{ t("seed.daily.withdrawn") }}</mark>{% endif %}
           </p>
           {{ daily_theme.description_paragraph(day.theme) }}
+          {% if not day.withdrawn %}
+            <p class="seed-daily-players" data-players="{{ day.players }}">{% if day.players == 1 %}{{ t("seed.daily.players_one") }}{% else %}{{ t("seed.daily.players", count=day.players) }}{% endif %}</p>
+          {% endif %}
         {% endif %}
         <p>
           <a href="/daily/calendar?month={{ day.day.strftime('%Y-%m') }}">{{ t("seed.daily.calendar") }}</a>
