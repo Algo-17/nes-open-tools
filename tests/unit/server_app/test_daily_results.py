@@ -426,6 +426,20 @@ def test_the_home_page_shows_yesterdays_top_three_with_shared_places(
     assert 'data-players="5"' in page
 
 
+def test_a_net_card_marks_a_shared_position(site, daily):
+    rounds = {
+        name: play(site, daily, name, strokes, 12 + number)
+        for number, (name, strokes) in enumerate((("dee", 3), ("fay", 5), ("gus", 5)))
+    }
+    site.get("/auth/login", params={"as": "dee"})
+    for name, position, shared in (("dee", 1, False), ("fay", 2, True)):
+        page = site.get(f"/r/{rounds[name]}").text
+        summary = re.search(r'<p class="net-summary"(.*?)>', page, re.S)
+        assert summary is not None
+        assert f'data-position="{position}"' in summary.group(1)
+        assert ("data-shared" in summary.group(1)) == shared
+
+
 def test_yesterdays_box_shows_a_player_their_own_round(site, daily, clock):
     play(site, daily, "dee", 4, 12)
     clock.now = NEXT_DAY

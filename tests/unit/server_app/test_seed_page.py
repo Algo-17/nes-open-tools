@@ -1,5 +1,6 @@
 """`server/routes/seed_pages.py`: the seed page and its manifest."""
 
+import html
 import json
 import re
 
@@ -34,8 +35,8 @@ def test_the_seed_page_shows_the_course(client, fake_builder, catalog):
     assert response.status_code == 200
     page = response.text
     assert " ".join(manifest.course.magic_words) in page
-    codes = re.findall(r"<code>([^<]+)</code>", page)
-    assert codes == [str(slot.id) for slot in manifest.course.holes]
+    ids = re.findall(r'<td data-hole-id="([^"]+)">', page)
+    assert ids == [str(slot.id) for slot in manifest.course.holes]
     yards = sum(catalog[slot.id].distance for slot in manifest.course.holes)
     assert f'<td class="num">{manifest.course.par}</td>' in page
     assert f'<td class="num">{yards}</td>' in page
@@ -487,3 +488,28 @@ def test_the_hole_table_marks_its_source_column_and_a_community_holes_author(cli
         ).fetchone()
     assert community >= 1
     assert table.count('class="hole-author"') == community
+
+
+def test_a_named_hole_shows_its_name_alone_and_an_unnamed_one_its_id(client, curation):
+    seed_id = generate_seed(client)
+    named = next(
+        lineage
+        for lineage, record in curation.holes.items()
+        if record.display_name is not None
+    )
+    with app_state(client).db.transaction() as conn:
+        conn.execute(
+            "UPDATE seed_holes SET hole_id = ? WHERE seed_id = ? AND position = 1",
+            (named, seed_id),
+        )
+        conn.execute(
+            "UPDATE seed_holes SET hole_id = 'nes_us/02' WHERE seed_id = ?"
+            " AND position = 2",
+            (seed_id,),
+        )
+    page = client.get(f"/h/{seed_id}").text
+    cells = dict(re.findall(r'<td data-hole-id="([^"]+)">(.*?)</td>', page, re.S))
+    name = curation.for_hole(named).display_name
+    assert cells[named].strip().startswith(html.escape(name))
+    assert "<code>" not in cells[named]
+    assert "<code>nes_us/02</code>" in cells["nes_us/02"]

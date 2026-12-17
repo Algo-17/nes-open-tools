@@ -96,8 +96,9 @@ def countback_key(points: Sequence[int], stretches: Sequence[int]) -> tuple[int,
 def standing[P: Hashable](
     points: Mapping[P, Sequence[int]], countback: Sequence[int]
 ) -> dict[P, int]:
-    """Each player's position by Stableford points, ties broken by countback; players
-    still tied share the position, and the next takes the place after them."""
+    """Each player's position by Stableford points, ties broken by countback when
+    `countback` names any stretches; players still tied share the position, and the
+    next takes the place after them."""
     keys = {p: countback_key(pts, countback) for p, pts in points.items()}
     return {
         p: 1 + sum(other > key for other in keys.values()) for p, key in keys.items()
@@ -108,8 +109,8 @@ def stroke_play[P: Hashable](
     strokes: Mapping[P, Sequence[int]], countback: Sequence[int]
 ) -> dict[P, int]:
     """Each player's position by total strokes, fewest first, ties broken by countback
-    on the fewest strokes over the last `countback` holes in turn; players still tied
-    share the position, as in the `standing`."""
+    on the fewest strokes over the last `countback` holes in turn, when it names any;
+    players still tied share the position, as in the `standing`."""
     return standing({p: [-s for s in ss] for p, ss in strokes.items()}, countback)
 
 

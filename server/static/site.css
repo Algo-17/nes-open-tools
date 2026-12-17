@@ -20,8 +20,24 @@ header nav {
 }
 
 /* The site name holds the left; the links and sign-in state share the right. */
-header nav ul:first-of-type {
+header nav > ul:first-of-type {
   margin-right: auto;
+}
+
+/* The links and the sign-in state are one box, so on a screen too narrow for the whole
+   nav in one row they wrap under the site name together, rather than the sign-in state
+   wrapping alone. Only a screen too narrow for the box in a row of its own wraps it
+   within. Pico pulls the last list in its parent out to the right edge; the box keeps
+   the sign-in state where it sat as the nav's own child. */
+header nav .nav-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--pico-spacing);
+}
+
+header nav .nav-group > ul:last-of-type {
+  margin-right: 0;
 }
 
 /* The site name is the link home, looking like plain text in every link state. Pico's
@@ -78,8 +94,7 @@ header nav ul.nav-menu {
     flex-wrap: nowrap;
   }
 
-  header nav > ul.nav-links,
-  header nav > ul.account {
+  header nav > .nav-group {
     display: none;
   }
 

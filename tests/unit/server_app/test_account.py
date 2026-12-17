@@ -340,6 +340,8 @@ def test_my_page_lists_my_rounds(fake_builder):
     assert len(set(re.findall(r'href="(/r/\w{10})"', rounds))) == 2
     assert "</a>*</td>" in player_two_only[player_two_only.index('class="rounds') :]
     assert ">90</a>" in rounds
+    # each round's total against par, beside its strokes
+    assert len(re.findall(r'data-to-par="(?:E|[+-]\d+)"', rounds)) == 2
     assert ">54</a>" not in rounds
 
 
