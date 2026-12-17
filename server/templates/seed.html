@@ -165,17 +165,20 @@
   </section>
 
   <section>
-    {% if scores_hidden %}
-      {# an open daily's scores, hidden entirely until the viewer records a round on it #}
-      <article class="closing-paragraph" data-state="scores-hidden">
-        <h2>{{ t("seed.rounds.heading") }}</h2>
+    {% if scores_hidden and round_count %}
+      {# an open daily's scores, hidden entirely until the viewer records a round on it;
+         only how many there are shows #}
+      <article class="closing-paragraph"
+               data-state="scores-hidden"
+               data-rounds="{{ round_count }}">
+        <h2>{{ t("seed.rounds.heading_count", count=round_count) }}</h2>
         <p>{{ t("seed.rounds.hidden_daily") }}</p>
       </article>
     {% elif rounds %}
       <article class="collapsible">
         <details{% if rounds_open %} open{% endif %}>
           <summary>
-            <h2>{{ t("seed.rounds.heading_count", count=rounds|length) }}</h2>
+            <h2>{{ t("seed.rounds.heading_count", count=round_count) }}</h2>
           </summary>
           {% set front = seed.holes[:9] %}
           {% set back = seed.holes[9:] %}
@@ -242,7 +245,7 @@
         </details>
       </article>
     {% else %}
-      <article class="closing-paragraph">
+      <article class="closing-paragraph" data-state="no-rounds">
         <h2>{{ t("seed.rounds.heading") }}</h2>
         <p>{{ t("seed.rounds.none") }}</p>
       </article>

@@ -399,6 +399,21 @@ def rounds_for_seed(db: Database, seed_id: str) -> list[SeedRound]:
     ]
 
 
+def round_count_for_seed(db: Database, seed_id: str) -> int:
+    """How many rounds rounds_for_seed would list, without reading any of their scores."""
+    with db.transaction() as conn:
+        return conn.execute(
+            """
+            SELECT count(*)
+            FROM rounds
+            JOIN entries ON entries.id = rounds.entry_id
+            JOIN users ON users.id = entries.user_id
+            WHERE entries.seed_id = ?
+            """,
+            (seed_id,),
+        ).fetchone()[0]
+
+
 @dataclass(frozen=True)
 class UserRound:
     """A round as a player's own page lists it, with what it shows of the seed."""

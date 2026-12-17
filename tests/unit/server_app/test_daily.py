@@ -325,6 +325,31 @@ def test_a_dailys_seed_page_says_it_is_one(site, today):
     assert f'href="/daily/calendar?month={today.strftime("%Y-%m")}"' in page
 
 
+def hidden_round_count(page: str) -> str | None:
+    """The `data-rounds` of a seed page's hidden-scores card, or None without one."""
+    found = re.search(r'data-state="scores-hidden"\s+data-rounds="(\d+)"', page)
+    return None if found is None else found.group(1)
+
+
+def test_an_open_dailys_hidden_scores_card_counts_its_rounds(site, today):
+    daily = make_daily(site, today)
+    play(site, daily.seed_id, "alice")
+    sign_in(site, "bob")
+    assert hidden_round_count(site.get(f"/h/{daily.seed_id}").text) == "1"
+    play(site, daily.seed_id, "carol")
+    sign_in(site, "bob")
+    assert hidden_round_count(site.get(f"/h/{daily.seed_id}").text) == "2"
+    site.post("/auth/logout")
+    assert hidden_round_count(site.get(f"/h/{daily.seed_id}").text) == "2"
+
+
+def test_an_open_daily_with_no_rounds_shows_none_rather_than_hidden(site, today):
+    daily = make_daily(site, today)
+    page = site.get(f"/h/{daily.seed_id}").text
+    assert 'data-state="scores-hidden"' not in page
+    assert 'data-state="no-rounds"' in page
+
+
 def test_an_ordinary_seed_page_has_no_daily_mark(site, today):
     make_daily(site, today)
     ordinary = generate_seed(site)
