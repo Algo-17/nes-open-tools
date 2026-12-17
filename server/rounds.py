@@ -28,7 +28,7 @@ from golf.randomizer.manifest import StoredManifest
 from golf.ratings.params import IndexRules
 
 from . import audit
-from .dailies import card_round, rescore_round
+from .dailies import card_round, rescore_round, to_par
 from .db import Database
 from .ids import is_id, new_id
 from .round_indexes import record_index
@@ -412,6 +412,11 @@ class UserRound:
     total_putts: int
     received_at: str
     flagged: bool
+
+    @property
+    def to_par(self) -> str:
+        """The round's total against the seed's par, as golf writes it: +2, E, -1."""
+        return to_par(self.total_strokes, self.par)
 
 
 def rounds_for_user(db: Database, user_id: int) -> list[UserRound]:
