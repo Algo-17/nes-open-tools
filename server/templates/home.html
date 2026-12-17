@@ -49,6 +49,22 @@
 
   <p>{{ t("home.about") }}</p>
 
+  {# the community Discord, then the newest update, as chips on one row #}
+  {% if discord_invite_enabled or latest_update %}
+    <div class="home-chips">
+      {% if discord_invite_enabled %}
+        <p class="discord-invite">
+          <a href="/discord">{{ t("home.discord") }}</a>
+        </p>
+      {% endif %}
+      {% if latest_update %}
+        <p class="latest-update">
+          <a href="/pages/{{ latest_update_page }}#{{ latest_update.slug }}">{{ t("home.latest_update", summary=latest_update.summary, version=latest_update.title, date=latest_update.date | calendar_date) }}</a>
+        </p>
+      {% endif %}
+    </div>
+  {% endif %}
+
   {% if daily %}
     <article class="daily-seed" data-day="{{ daily.day.isoformat() }}">
       {{ daily_header(daily, t("home.daily.heading")) }}
@@ -102,22 +118,6 @@
         </p>
       {% endif %}
     </article>
-  {% endif %}
-
-  {# the community Discord, then the newest update, as chips on one row #}
-  {% if discord_invite_enabled or latest_update %}
-    <div class="home-chips">
-      {% if discord_invite_enabled %}
-        <p class="discord-invite">
-          <a href="/discord">{{ t("home.discord") }}</a>
-        </p>
-      {% endif %}
-      {% if latest_update %}
-        <p class="latest-update">
-          <a href="/pages/{{ latest_update_page }}#{{ latest_update.slug }}">{{ t("home.latest_update", summary=latest_update.summary, version=latest_update.title, date=latest_update.date | calendar_date) }}</a>
-        </p>
-      {% endif %}
-    </div>
   {% endif %}
 
   <ol class="grid steps" role="list">

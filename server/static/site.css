@@ -310,7 +310,7 @@ article.rom:not([data-state="stored"]) > footer {
   display: none;
 }
 
-/* Home page chips, on one row above the steps: the community Discord, and the newest
+/* Home page chips, on one row under the about paragraph, above the dailies: the community Discord, and the newest
    update, linking to its card on the Updates page (ADR 0031); quiet and muted until
    hovered, so they don't compete with the heading. */
 main .home-chips {

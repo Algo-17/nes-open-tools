@@ -53,12 +53,15 @@ def today(clock) -> date:
     return daily_date(clock.now)
 
 
-def daily_app(fake_builder, clock, secret: str | None = SECRET) -> TestClient:
+def daily_app(
+    fake_builder, clock, secret: str | None = SECRET, discord_invite: str | None = None
+) -> TestClient:
     config = Config(
         database=":memory:",
         dev_login=True,
         admin_users=frozenset({"dev:admin"}),
         daily_secret=secret,
+        discord_invite=discord_invite,
     )
     return TestClient(
         create_app(config, builder=fake_builder, clock=clock, rollover_seconds=None)
@@ -222,6 +225,15 @@ def test_the_home_page_shows_the_daily_seed(site, today):
     page = site.get("/").text
     assert f'data-day="{today.isoformat()}"' in page
     assert f'href="/h/{daily.seed_id}"' in page
+
+
+def test_the_home_page_chips_come_before_the_daily_seed(fake_builder, clock, today):
+    with daily_app(
+        fake_builder, clock, discord_invite="https://discord.gg/example"
+    ) as site:
+        make_daily(site, today)
+        page = site.get("/").text
+    assert page.index('class="home-chips"') < page.index('class="daily-seed"')
 
 
 def test_the_daily_seed_box_names_its_theme_and_counts_down_to_its_close(site, today):
