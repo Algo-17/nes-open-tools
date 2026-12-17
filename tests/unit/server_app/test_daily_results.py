@@ -101,7 +101,8 @@ def test_a_player_who_has_played_sees_the_standing_their_matches_and_skins(site,
     article = results(site, daily)
     assert article is not None
     assert len(standing_users(article)) == 2
-    assert "data-winner" in article and "data-viewer" in article
+    assert "data-leader" in article and "data-viewer" in article
+    assert "data-winner" not in article
     assert re.findall(r'data-result="(\w+)"', article) == ["win"]
     # dee's 4s beat eve's 5s on every hole: the match is over 10 up with 8 to play, and
     # its result opens the match's card
@@ -131,6 +132,21 @@ def test_once_closed_anyone_sees_the_standing_but_no_matches(site, daily, clock)
     assert "data-viewer" not in article
 
 
+def test_the_top_line_leads_while_open_and_wins_once_closed(site, daily, clock):
+    play(site, daily, "dee", 4, 12)
+    play(site, daily, "eve", 5, 13)
+    site.get("/auth/login", params={"as": "eve"})
+    article = results(site, daily)
+    assert article is not None
+    assert article.count("data-leader") == 1
+    assert "data-winner" not in article
+    clock.now = CLOSED
+    article = results(site, daily)
+    assert article is not None
+    assert article.count("data-winner") == 1
+    assert "data-leader" not in article
+
+
 def test_tied_holes_carry_their_skins(site, daily):
     play(site, daily, "dee", 4, 12)
     play(site, daily, "eve", 4, 13)
@@ -151,6 +167,7 @@ def test_a_field_of_one_has_a_standing_but_no_skins(site, daily):
     assert article is not None
     assert len(standing_users(article)) == 1
     assert "data-winner" not in article
+    assert "data-leader" not in article
     assert "skins-list" not in article
 
 
@@ -407,6 +424,20 @@ def test_the_home_page_shows_yesterdays_top_three_with_shared_places(
     assert all(f'href="/r/{rounds[n]}"' in page for n in ("dee", "eve", "fay", "gus"))
     assert f'href="/r/{rounds["hal"]}"' not in page
     assert 'data-players="5"' in page
+
+
+def test_a_net_card_marks_a_shared_position(site, daily):
+    rounds = {
+        name: play(site, daily, name, strokes, 12 + number)
+        for number, (name, strokes) in enumerate((("dee", 3), ("fay", 5), ("gus", 5)))
+    }
+    site.get("/auth/login", params={"as": "dee"})
+    for name, position, shared in (("dee", 1, False), ("fay", 2, True)):
+        page = site.get(f"/r/{rounds[name]}").text
+        summary = re.search(r'<p class="net-summary"(.*?)>', page, re.S)
+        assert summary is not None
+        assert f'data-position="{position}"' in summary.group(1)
+        assert ("data-shared" in summary.group(1)) == shared
 
 
 def test_yesterdays_box_shows_a_player_their_own_round(site, daily, clock):

@@ -89,7 +89,7 @@ question about an old day be answered from the database.
   `opens_at` until `closes_at`, and closed after. Results are scored as cards arrive and
   rescored after close, so nothing needs a closing moment.
 - **`rules`** is a JSON copy of the competition's numbers in force at open: the
-  allowance, the Stableford table and the formats scored. The index rules are the
+  allowance, the Stableford table, the formats scored and the countback, if any. The index rules are the
   site's, not the day's, and each counted round records the version it was scored under
   (Round indexes).
 - **The PRNG seed** is a keyed hash of the date under the server secret, cut to the
@@ -203,7 +203,7 @@ to the rows above being written once.
 
 | Table | Holds |
 |-------|-------|
-| `daily_results` | day, user: Stableford points, position after countback (ties past it shared), skins won (carried skins included), whether they won the day (a field of at least 2), total strokes, and the gross position after countback and whether they won low gross (a field of at least 2), both NULL on a day whose rules do not list gross stroke play (ADR 0047) |
+| `daily_results` | day, user: Stableford points, position (ties shared; broken first by countback on a day whose rules have one, ADR 0048), skins won (carried skins included), whether they won the day (a field of at least 2), total strokes, and the gross position, ties treated as in the net position, and whether they won low gross (a field of at least 2), both NULL on a day whose rules do not list gross stroke play (ADR 0047) |
 | `daily_matches` | day, the two users in id order: holes won by each over all 18, the winner (none when halved), and the margin and the holes left when the match was decided (7 and 6 for a win by 7 and 6; the margin at the 18th and 0 for a match that went there). Every pair of cards |
 
 - **Scoring is a pure function** of the day's filled cards whose rounds are recorded,

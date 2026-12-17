@@ -51,21 +51,46 @@ ROM at medium swing speed unless stated; a pixel is 2 yards.
   bonus (1W, full power, dead-center accuracy) applies from either
   ([shot_physics.md](shot_physics.md), **Launch**). A driver off the fairway is a normal
   shot, not a gamble.
-- **Woods from the rough cost a lot.** The rough's penalty has a wood column and an iron
-  column, and the woods' is much harsher (total yards):
+- **The lie's penalty is to power, not distance.** Rough and sand scale the launch power,
+  then add or take away a random share of it (`_lie_variance` in `golf/physics/launch.py`).
+  Carry grows faster than power, about as power to the 2.7th for the driver down to the
+  2.1th for the wedges, so a 10% cut in power costs 20-25% of the carry. Read the
+  penalty tables in [shot_physics.md](shot_physics.md) as power; quote yards to players.
+- **Woods from the rough cost a lot.** The rough's penalty has a wood column (1W-4W) and
+  an iron column (1I-SW), and the woods' is much harsher. Carry as a share of the
+  fairway carry, average and the most either side of it, over every RNG state:
 
-  | Club | Fairway | Light rough | Deep rough |
-  |------|---------|-------------|------------|
-  | 1W | 268 | 199 (−26%) | 164 |
-  | 2I | 199 | 182 | 154 |
-  | 5I | 177 | 160 (−10%) | 138 |
+  | Lie | Woods | Irons |
+  |-----|-------|-------|
+  | Light rough | 74% ±9% | 88% ±8% |
+  | Deep rough | 62% ±14% | 77% ±15% |
+  | Sand, depth 0 | 74% ±9% | 65% ±2% |
+  | Sand, depth 1 | 50% ±8% | 44% ±4% |
+  | Sand, depth 2 | 40% ±9% | 34% ±5% |
+
+  The driver fares worse than the other woods (69%, 58%, 69%, 46%, 36%): away from tee
+  and fairway it also loses the perfect drive. In total yards, landing on fairway,
+  average (range):
+
+  | Club | Fairway | Light rough | Deep rough | Sand 0 | Sand 1 | Sand 2 |
+  |------|---------|-------------|------------|--------|--------|--------|
+  | 1W | 268 | 202 (186-224) | 172 (140-211) | 202 (186-224) | 145 (128-169) | 118 (94-147) |
+  | 3W | 224 | 179 (159-200) | 151 (122-186) | 179 (159-200) | 130 (111-150) | 107 (87-129) |
+  | 2I | 199 | 182 (169-200) | 161 (131-194) | 139 (134-144) | 96 (89-108) | 78 (70-91) |
+  | 5I | 177 | 160 (146-177) | 143 (120-169) | 122 (120-129) | 88 (83-97) | 71 (64-82) |
+  | 9I | 134 | 123 (114-133) | 111 (93-129) | 96 (93-101) | 72 (67-78) | 58 (52-67) |
+  | SW | 113 | 103 (98-111) | 94 (82-109) | 82 (79-85) | 61 (57-65) | 50 (45-56) |
 
   From the rough the driver's lead over a long iron nearly disappears, so a missed
-  fairway costs distance on the next shot, not only accuracy.
+  fairway costs distance on the next shot, not only accuracy. Deep rough's spread is
+  wide: a 5I can finish anywhere across 50 yards. The sand figures are for a ball with
+  room to clear the lip.
 - **Sand traps long clubs.** 1W-2I hit from sand are put back at the sand's edge if they
   reach it while still low, within 3-5 pixels on a strong swing; the putter is always
   stopped there. 3I-SW get out on a strong swing ([shot_physics.md](shot_physics.md),
-  **The bunker lip**). Most sand landings plug the ball where it lands.
+  **The bunker lip**). Most sand landings plug the ball where it lands, at a random
+  depth 0-2. A wood that does clear the lip loses less than an iron: the sand's wood
+  column is milder, and at depth 0 it is the same as light rough.
 - **Topspin does nothing.** TOP 1 and TOP 2 play as NORMAL ([topspin.md](topspin.md)).
   The real spin choices are NORMAL, BACK 1 and BACK 2.
 
@@ -122,10 +147,11 @@ ROM at medium swing speed unless stated; a pixel is 2 yards.
 
 ## Randomness and wind
 
-- **Little of a shot is random.** On the fairway the first bounce flips between two
-  friction values, the main spread (a 5I finishes at 177 or 182); rough and sand add a
-  random share of power. See [shot_physics.md](shot_physics.md), **Where randomness
-  enters**.
+- **Little of a shot from a good lie is random.** From the tee or fairway, the main
+  spread is a first bounce on the fairway, which flips between two friction values (a 5I
+  finishes at 177 or 182). Rough and sand add a random share of power, which spreads the
+  distance much more (**Clubs and lies**). See
+  [shot_physics.md](shot_physics.md), **Where randomness enters**.
 - **Wind is dealt per hole.** Direction is one of 16 (steps of `$10`) and the speed
   anchor 0-10, drawn once per hole; each swing varies the speed a little. Calm is rare (4
   in 64 vanilla). The vanilla ROM distorts eight directions so crosswinds also push up or

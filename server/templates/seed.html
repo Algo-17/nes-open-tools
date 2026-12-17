@@ -96,7 +96,7 @@
     </div>
   </article>
 
-  {% if results %}{{ daily_results.results_article(results, viewer_id) }}{% endif %}
+  {% if results %}{{ daily_results.results_article(results, viewer_id, results_closed) }}{% endif %}
 
   {% set download = seed.download %}
   <section>
@@ -280,9 +280,9 @@
               {% for hole in seed.holes %}
                 <tr>
                   <td class="num">{{ hole.number }}</td>
-                  <td>
-                    {% if hole.display_name %}{{ hole.display_name }}<br>{% endif %}
-                    <code>{{ hole.id }}</code>
+                  <td data-hole-id="{{ hole.id }}">
+                    {# a named hole shows its name alone; its id stays on the cell for whoever needs it #}
+                    {% if hole.display_name %}{{ hole.display_name }}{% else %}<code>{{ hole.id }}</code>{% endif %}
                     {% if hole.mirrored %}
                       <small data-transform="mirror"
                              title="{{ t_plain('seed.holes.mirrored_title') }}">{{ t("seed.holes.mirrored") }}</small>

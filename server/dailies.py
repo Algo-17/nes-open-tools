@@ -715,7 +715,8 @@ class StandingLine:
     round_public_id: str
     points: int
     position: int
-    #: whether another player shares the position after countback
+    #: whether another player shares the position, after countback on a day whose
+    #: rules have one
     shared: bool
     skins: int
     won: bool
@@ -732,7 +733,8 @@ class GrossLine:
     #: the total against the seed's par, as golf writes it: +2, E, -1
     to_par: str
     position: int
-    #: whether another player shares the position after countback
+    #: whether another player shares the position, after countback on a day whose
+    #: rules have one
     shared: bool
     won: bool
 

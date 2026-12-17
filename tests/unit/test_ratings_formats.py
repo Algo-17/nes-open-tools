@@ -1,6 +1,6 @@
-"""The daily's formats: the standing with countback, skins with carryover, matches over
-all 18 and decided as match play states them, gross stroke play with countback, and a
-field too small to win."""
+"""The daily's formats: the standing, ties shared by default or broken by countback
+when a day's rules have one, skins with carryover, matches over all 18 and decided as
+match play states them, gross stroke play, and a field too small to win."""
 
 from dataclasses import replace
 
@@ -85,6 +85,49 @@ def card(player: str, strokes: list[int], handicap: int = 0) -> FieldCard:
     )
 
 
+def test_by_default_players_level_on_points_share_the_position():
+    # countback would put ann first on the back nine
+    ann = points(2, [3] + [2] * 8)
+    bo = [2] * 8 + [3] + [2] * 9
+    results = day_results(
+        [
+            card("ann", [6 - p for p in ann]),
+            card("bo", [6 - p for p in bo]),
+            card("cy", [4] * 17 + [5]),
+        ],
+        STROKE_INDEXES,
+        RULES,
+    )
+    assert {p: r.position for p, r in results.players.items()} == {
+        "ann": 1,
+        "bo": 1,
+        "cy": 3,
+    }
+    assert results.players["ann"].won and results.players["bo"].won
+
+
+def test_by_default_players_level_on_strokes_share_the_gross_position():
+    # countback would put bo first on the back nine
+    ann = [4] * 9 + [5] + [4] * 8
+    bo = [5] + [4] * 17
+    results = day_results(
+        [card("ann", ann), card("bo", bo), card("cy", [3] * 18)], STROKE_INDEXES, RULES
+    )
+    positions = {p: r.gross_position for p, r in results.players.items()}
+    assert positions == {"cy": 1, "ann": 2, "bo": 2}
+
+
+def test_a_day_stored_with_countback_still_breaks_ties_by_it():
+    stored = RULES.to_json() | {"countback": list(COUNTBACK)}
+    rules = DailyRules.from_json(stored)
+    assert rules.countback == COUNTBACK
+    ann = [4] * 9 + [5] + [4] * 8
+    bo = [5] + [4] * 17
+    results = day_results([card("ann", ann), card("bo", bo)], STROKE_INDEXES, rules)
+    assert results.players["bo"].gross_position == 1
+    assert results.players["ann"].gross_position == 2
+
+
 def test_a_field_of_one_wins_nothing():
     results = day_results([card("ann", [3] * 18)], STROKE_INDEXES, RULES)
     ann = results.players["ann"]
@@ -104,7 +147,7 @@ def test_a_field_of_two_has_a_winner_skins_and_a_match():
     assert only.to_play == 0
 
 
-def test_tied_for_first_after_countback_both_win():
+def test_tied_for_first_both_win():
     same = [4] * 18
     results = day_results([card("ann", same), card("bo", same)], STROKE_INDEXES, RULES)
     assert results.players["ann"].won and results.players["bo"].won
@@ -215,7 +258,7 @@ def test_a_field_of_one_wins_no_low_gross():
     assert (ann.gross_position, ann.gross_won) == (1, False)
 
 
-def test_tied_for_low_gross_after_countback_both_win_it():
+def test_tied_for_low_gross_both_win_it():
     same = [4] * 18
     results = day_results([card("ann", same), card("bo", same)], STROKE_INDEXES, RULES)
     assert results.players["ann"].gross_won and results.players["bo"].gross_won
