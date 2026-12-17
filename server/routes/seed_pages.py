@@ -330,9 +330,8 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
         )
         user = current_user(request)
         db: Database = request.app.state.db
-        hidden = scores_hidden(
-            db, seed_id, None if user is None else user.id, request.app.state.clock()
-        )
+        now = request.app.state.clock()
+        hidden = scores_hidden(db, seed_id, None if user is None else user.id, now)
         # an open daily's scores never reach the page of a viewer who has not played it
         rounds = [] if hidden else rounds_for_seed(db, seed_id)
         seed_daily = daily_for_seed(db, seed_id)
@@ -363,6 +362,9 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
                 "seed_daily": seed_daily,
                 "rating": rating,
                 "results": results,
+                # a day's top line is its leader until it closes, then its winner
+                "results_closed": seed_daily is not None
+                and not seed_daily.daily.is_open(now),
                 "viewer_id": None if user is None else user.id,
                 "scores_hidden": hidden,
                 "rounds": rounds,

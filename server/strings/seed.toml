@@ -620,8 +620,12 @@ note = "results and skins list column header; the player's name (in the standing
 text = "Player"
 
 [seed.results.winner]
-note = "marker beside the day's winner (or each of them, when tied after countback)"
+note = "marker beside the day's winner (or each of them, when tied after countback), once the day has closed; while it is open, seed.results.leader"
 text = "Winner!"
+
+[seed.results.leader]
+note = "marker beside whoever leads the day's standing (or each of them, when tied) while the day is still open and the lead can change; once it closes, seed.results.winner"
+text = "Leader"
 
 [seed.results.points]
 note = "results column header; Stableford points, which decide the standing"
