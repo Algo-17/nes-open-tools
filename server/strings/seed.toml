@@ -437,7 +437,7 @@ text = "Par 3 Course"
 
 [seed.details.mode_vanilla_course]
 note = "mode row value; one cartridge course as it is; {course} its name, {rom} its ROM title"
-text = "Vanilla"
+text = "Vanilla - {rom}: {course}"
 
 [seed.details.sources]
 note = "settings row label; where the holes were drawn from (ROM titles follow, and the community entry when chosen)"
@@ -612,7 +612,7 @@ note = "results column header, in the standing and the gross standing; a player'
 text = "Pos"
 
 [seed.results.position_shared]
-note = "a position shared by players still tied after countback; value position (e.g. 2, golf writes T2)"
+note = "a position shared by tied players (after countback, on older days); value position (e.g. 2, golf writes T2); also in round.net.position"
 text = "T{position}"
 
 [seed.results.player]

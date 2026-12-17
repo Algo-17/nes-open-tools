@@ -76,24 +76,27 @@
             <a href="/" class="brand" {{ current(page=="home") }}><strong><span class="nav-full">{{ t("nav.brand") }}</span><span class="nav-short" aria-hidden="true">{{ t("site.title") }}</span></strong></a>
           </li>
         </ul>
-        <ul class="nav-links">
-          {{ nav_links() }}
-          {% if content_pages %}
-            <li>
-              <details class="dropdown">
-                <summary{{ current(page=="content") }}>{{ t("nav.pages") }}</summary>
-                <ul>
-                  {{ nav_content_links() }}
-                </ul>
-              </details>
-            </li>
-          {% endif %}
-        </ul>
-        {% if user or sign_in_enabled %}
-          <ul class="account">
-            {{ nav_account() }}
+        {# the links and the sign-in state wrap under the site name together #}
+        <div class="nav-group">
+          <ul class="nav-links">
+            {{ nav_links() }}
+            {% if content_pages %}
+              <li>
+                <details class="dropdown">
+                  <summary{{ current(page=="content") }}>{{ t("nav.pages") }}</summary>
+                  <ul>
+                    {{ nav_content_links() }}
+                  </ul>
+                </details>
+              </li>
+            {% endif %}
           </ul>
-        {% endif %}
+          {% if user or sign_in_enabled %}
+            <ul class="account">
+              {{ nav_account() }}
+            </ul>
+          {% endif %}
+        </div>
         {# phones only: everything above but the site name, in one panel #}
         <ul class="nav-menu">
           <li>

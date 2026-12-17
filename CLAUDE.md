@@ -26,7 +26,9 @@ A toolset for reverse engineering, editing and patching the NES Open Tournament 
 - **Decisions**: `docs/adr/` records why things are the way they are, what was turned
   down, and when to revisit. Check the index in `docs/adr/README.md` for your area before
   changing a design; `golf-adr` creates records (Claude drafts them as `proposed`, with
-  `--drafted-by Claude`). Code cites a record as "ADR" and its four-digit number.
+  `--drafted-by Claude`). A PR that acts on a record accepts it before it is readied for
+  review; a proposed record merged alone is a leaning (`docs/adr/README.md`, Status and
+  pull requests). Code cites a record as "ADR" and its four-digit number.
 - **Area-specific guidance** loads from nested files when you work there:
   `editor/CLAUDE.md` (editor architecture, adding editor tools), `golf/qr/CLAUDE.md`
   (the QR oracle and its 6502 port), `golf/physics/CLAUDE.md` (the ball physics model and

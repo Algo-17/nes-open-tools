@@ -1,5 +1,6 @@
 {# A daily round's net card on its round page. Two layouts while one is chosen
    (NET_LAYOUT in server/routes/round_pages.py). #}
+{% import "_daily_results.html" as daily_results %}
 
 {# strokes received as scorecard dots; a stroke given back as a minus #}
 {% macro dots(received) -%}
@@ -10,10 +11,11 @@
   <p class="net-summary"
      data-handicap="{{ card.handicap }}"
      data-points="{{ card.points | sum }}"
-     {% if card.position %}data-position="{{ card.position }}"{% endif %}>
+     {% if card.position %}data-position="{{ card.position }}"{% endif %}
+     {% if card.shared %}data-shared{% endif %}>
     {{ t("round.net.summary", handicap=card.handicap | golf_figure(0), index=card.index_used | golf_figure, points=card.points | sum) }}
     {% if card.position %}
-      {{ t("round.net.position", position=card.position, field=card.field) }}
+      {{ t("round.net.position", position=daily_results.position(card), field=card.field) }}
     {% endif %}
   </p>
 {% endmacro %}

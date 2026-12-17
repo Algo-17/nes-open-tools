@@ -30,8 +30,10 @@ class DailyRules:
     #: are won by nobody
     skins_carryover: bool = True
     #: countback breaks a tie in the standing by the points over each of these last
-    #: stretches of holes, in turn, and one in gross stroke play by the strokes
-    countback: tuple[int, ...] = (9, 6, 3, 1)
+    #: stretches of holes, in turn, and one in gross stroke play by the strokes. None
+    #: by default: tied players share the position. Days opened before that carry
+    #: (9, 6, 3, 1) in their stored rules and keep it (ADR 0048)
+    countback: tuple[int, ...] = ()
 
     @classmethod
     def from_parameters(cls, parameters: Parameters) -> "DailyRules":

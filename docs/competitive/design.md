@@ -610,9 +610,11 @@ of them. Each daily produces four results for each player: three net, and one gr
 - **Standing**, by net Stableford points: 2 for a net par, 1 more for each stroke under,
   1 fewer for each stroke over, never below 0. A blowup costs one hole's points, and
   Stableford narrows the spread of erratic players from about 8 strokes to about 6. The
-  standing decides the day's winner, in a field of at least 2. Ties at every position
-  are broken by countback: the most points over the last 9 holes, then the last 6, the
-  last 3 and the 18th; players still tied share the position (jdharms, 2026-11-17).
+  standing decides the day's winner, in a field of at least 2. Players level on points
+  share the position, written T4, and the next takes the place after them; players tied
+  for first all win the day (ADR 0048). Days opened before that change broke ties by
+  countback, the most points over the last 9 holes, then the last 6, the last 3 and the
+  18th, and keep it in their stored rules.
 - **Matches**, net match play against every other player in the field, hole by hole. A
   match is decided once a player leads by more holes than are left, and its result reads
   as golf states it: won 7 and 6, 2 up, halved (jdharms, 2026-11-19). Every player plays
@@ -626,11 +628,12 @@ of them. Each daily produces four results for each player: three net, and one gr
   backtest, without carryover, the strongest player wins 0.3 of a fair share with
   handicaps, and everyone else wins 0.15 to 0.3 of theirs without; carryover adds
   variance. Skins won are a career count and decide nothing else.
-- **Gross stroke play**, a standing by total strokes, fewest first, with ties broken
-  by countback on the fewest strokes over the last 9, 6, 3 and 1 holes, and players
-  still tied sharing the position (ADR 0047). Low gross is won in a field of at least 2,
-  and is a career count of its own. It never decides the day: the net standing does,
-  and only it is on the home page's podium. Days opened before it have no gross
+- **Gross stroke play**, a standing by total strokes, fewest first, with players level
+  on strokes sharing the position (ADR 0047, ADR 0048); days opened before that change
+  broke ties by countback on the fewest strokes over the last 9, 6, 3 and 1 holes.
+  Low gross is won in a field of at least 2, and is a career count of its own. It never
+  decides the day: the net standing does, and only it is on the home page's podium.
+  Days opened before it have no gross
   standing.
 
 Turned down: gross play of any kind as the main competition, by constraint 1. Gross
