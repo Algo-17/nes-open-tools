@@ -118,7 +118,7 @@ note = "a daily round's handicap line; values handicap (whole strokes, +2 better
 text = "HCP {handicap} | IDX {index} | PTS {points}"
 
 [round.net.position]
-note = "follows round.net.summary once the day has a standing; values position, field (players in the day)"
+note = "follows round.net.summary once the day has a standing; values position (seed.results.position_shared when tied), field (players in the day)"
 text = "| POS {position}/{field}"
 
 [round.net.received]
