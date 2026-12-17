@@ -10,7 +10,7 @@ note = "line under the h1; what the site is"
 text = """Play a new 18 holes every time you step onto the course."""
 
 [home.latest_update]
-note = "a small chip between the about paragraph and the step cards, the whole of it a link to the newest release's card on the Updates page; shown only when that release has a summary; that the site has been updated and what it brought; receives summary (plain text, a few words from the release's frontmatter), version (e.g. v5.0.0) and date (the release date)"
+note = "a small chip above the step cards, after the home.discord chip when there is one, the whole of it a link to the newest release's card on the Updates page; shown only when that release has a summary; that the site has been updated and what it brought; receives summary (plain text, a few words from the release's frontmatter), version (e.g. v5.0.0) and date (the release date)"
 text = "{version} - {summary} ({date})"
 
 [home.about]
@@ -68,8 +68,8 @@ Stats, analytics, and leaderboards are coming soon!
 """
 
 [home.discord]
-note = "plain: a chip under the four step cards, the whole of it a link to the community Discord server (through /discord, which redirects to its invite); an invitation to join; shown only when an invite is configured"
-text = ""
+note = "plain: a chip on the row above the four step cards, just before the home.latest_update chip, the whole of it a link to the community Discord server (through /discord, which redirects to its invite); an invitation to join; shown only when an invite is configured"
+text = "Join us on Discord!"
 
 [home.daily.heading]
 note = "plain: small label above the Daily Seed box's title, which is the day's theme name (as Easy Monday), with the date under it"
