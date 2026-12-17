@@ -61,7 +61,7 @@ text = "Total Strokes"
 
 [me.rounds.to_par]
 note = "rounds table column header, after the strokes column; the round's total strokes against the seed's par, written as golf does (+2, E, -1)"
-text = ""
+text = "To Par"
 
 [me.rounds.putts]
 note = "rounds table column header; total putts for the round"
