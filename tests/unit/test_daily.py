@@ -129,6 +129,15 @@ def test_sunday_needs_only_the_us_rom():
     assert sunday.request["sources"] == ["nes_open_us"]
 
 
+def test_community_holes_join_every_day_but_sunday_and_the_us_only_monday():
+    weekdays = Schedule.load().weekdays
+    for name in ("tuesday", "wednesday", "thursday", "friday", "saturday"):
+        assert "community" in weekdays[name].request["sources"], name
+    monday = [o["value"] for o in weekdays["monday"].request["sources"]["one_of"]]
+    assert ["nes_open_us"] in monday
+    assert all("community" in sources for sources in monday if len(sources) > 1)
+
+
 def schedule_json(**changes) -> dict:
     data = {
         "weekdays": {

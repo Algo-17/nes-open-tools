@@ -20,7 +20,8 @@
               "weight": 3,
               "value": [
                 "nes_open_us",
-                "mario_open_jp"
+                "mario_open_jp",
+                "community"
               ]
             },
             {
@@ -41,6 +42,11 @@
         "name": "Standard Tuesday"
       },
       "request": {
+        "sources": [
+          "nes_open_us",
+          "mario_open_jp",
+          "community"
+        ],
         "constraints": [
           {
             "rule": "standard"
@@ -71,6 +77,11 @@
         "name": "Windy Wednesday"
       },
       "request": {
+        "sources": [
+          "nes_open_us",
+          "mario_open_jp",
+          "community"
+        ],
         "constraints": [
           {
             "rule": "standard"
@@ -90,6 +101,11 @@
         "name": "Ten-Club Thursday"
       },
       "request": {
+        "sources": [
+          "nes_open_us",
+          "mario_open_jp",
+          "community"
+        ],
         "constraints": [
           {
             "rule": "standard"
@@ -143,6 +159,11 @@
         "name": "Casual Friday"
       },
       "request": {
+        "sources": [
+          "nes_open_us",
+          "mario_open_jp",
+          "community"
+        ],
         "include": [
           "derived"
         ],
@@ -263,6 +284,11 @@
         "name": "Saturday Showdown"
       },
       "request": {
+        "sources": [
+          "nes_open_us",
+          "mario_open_jp",
+          "community"
+        ],
         "constraints": [
           {
             "rule": "natural_par"
