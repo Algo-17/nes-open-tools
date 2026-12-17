@@ -612,7 +612,7 @@ note = "results column header, in the standing and the gross standing; a player'
 text = "Pos"
 
 [seed.results.position_shared]
-note = "a position shared by players still tied after countback; value position (e.g. 2, golf writes T2)"
+note = "a position shared by tied players (after countback, on older days); value position (e.g. 2, golf writes T2); also in round.net.position"
 text = "T{position}"
 
 [seed.results.player]

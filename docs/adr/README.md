@@ -47,6 +47,18 @@ decision means writing a new record that supersedes it.
 Code and docs cite a record as "ADR" followed by its four-digit number, for example
 in a comment beside the constant the decision governs.
 
+## Status and pull requests
+
+- **A pull request that puts a record's decision into effect accepts it.** Mark the
+  record `accepted` (`golf-adr status N accepted`) before the PR is opened ready for
+  review, or before a draft is marked ready, so it merges accepted. While the PR is a
+  draft, the record stays `proposed` and can still be edited in place.
+- **A proposed record can be merged on its own**, with nothing in the change acting on
+  it. That puts a leaning in the repository before it is committed to. Code does not
+  follow a proposed record, and the PR that later acts on it accepts it.
+- An accepted record is never edited except for its status; a later change of mind is
+  a new record that supersedes it.
+
 ## Commands
 
 ```bash
@@ -79,7 +91,7 @@ index is current, and that every cited record exists.
 | [0013](0013-feature-borders-are-fitted-to-a-painted-shape-with-the-vanilla-holes-as-a-preference-rather-than-a-rule.md) | Feature borders are fitted to a painted shape, with the vanilla holes as a preference rather than a rule | tooling | accepted |  | the brush's fits need hand correction often enough that the cycle tool is still the main way borders get made, or holes drawn in a deliberately different style are wanted |
 | [0014](0014-the-out-of-bounds-brush-draws-only-the-line-and-leaves-the-forest-inside-it-to-forest-fill.md) | The out-of-bounds brush draws only the line, and leaves the forest inside it to Forest Fill | tooling | accepted |  | filling the out-of-bounds interior by hand after every stroke proves to be busywork, with the seeding rarely used |
 | [0015](0015-hole-transform-output-is-pinned-by-golden-hashes-and-the-build-version-not-by-frozen-code.md) | Hole transform output is pinned by golden hashes and the build version, not by frozen code | randomizer | superseded by [0024](0024-a-seed-is-its-stored-artifact-not-a-recipe-to-rebuild.md) |  | the site rebuilds a stored seed from its manifest instead of serving its stored unfinished IPS, or one release must build more than one unfinished build version |
-| [0016](0016-seeds-are-generated-from-a-request-that-resolve-turns-into-concrete-settings.md) | Seeds are generated from a Request that resolve turns into concrete Settings | randomizer | proposed |  | players want a seed's rolled outcome kept out of its public manifest, or a request needs a dependency between fields that weighted sets of weighted fields cannot express |
+| [0016](0016-seeds-are-generated-from-a-request-that-resolve-turns-into-concrete-settings.md) | Seeds are generated from a Request that resolve turns into concrete Settings | randomizer | accepted |  | players want a seed's rolled outcome kept out of its public manifest, or a request needs a dependency between fields that weighted sets of weighted fields cannot express |
 | [0017](0017-each-hole-s-wind-anchors-come-from-the-manifest-through-a-table-the-rom-reads.md) | Each hole's wind anchors come from the manifest, through a table the ROM reads | randomizer | accepted | yes | a wind speed above the vanilla anchors is wanted, the pin should be chosen per hole as the anchors are, or a patch needs the course-3 flag block the table sits in |
 | [0018](0018-a-seed-has-two-wind-profiles-speed-and-direction-with-speed-drawn-in-bands-by-intensity.md) | A seed has two wind profiles, speed and direction, with speed drawn in bands by intensity | randomizer | accepted |  | players report a band or profile plays unlike its name, a profile is wanted that an intensity per hole or a cone cannot express, or the speed wrap at 10 is patched and changes what anchors 9 and 10 play like |
 | [0019](0019-mario-open-s-intro-sky-is-checked-in-as-an-image-and-ships-in-every-seed.md) | Mario Open's intro sky is checked in as an image and ships in every seed | randomizer | accepted | yes | an original sky is drawn to replace it, or the Mario Open ROM stops being something the site may assume players can lawfully obtain |
@@ -111,4 +123,5 @@ index is current, and that every cited record exists.
 | [0045](0045-a-withdrawn-hole-s-content-may-be-published-again-so-a-hole-can-be-withdrawn-for-editorial-reasons-and-renamed.md) | A withdrawn hole's content may be published again, so a hole can be withdrawn for editorial reasons and renamed | randomizer | accepted |  | a withdrawal for consent is undone by publishing its content again by mistake |
 | [0046](0046-wind-profiles-that-leave-out-a-band-and-a-wind-that-turns-a-step-a-hole.md) | Wind profiles that leave out a band, and a wind that turns a step a hole | randomizer | accepted |  | players report a missing-band profile plays unlike vanilla without that band, or a turning wind reads as noise rather than a turn |
 | [0047](0047-gross-stroke-play-is-scored-beside-the-net-formats-and-never-decides-the-day.md) | Gross stroke play is scored beside the net formats and never decides the day | site | accepted |  | players treat low gross as the day's real result, the field splits into players who play only for one or the other, or players want ties for low gross settled another way than countback |
+| [0048](0048-tied-players-share-a-daily-position-with-no-countback.md) | Tied players share a daily position, with no countback | site | accepted |  | players ask for ties to be settled again, or a tie for first is common enough that sharing the day's win feels empty |
 <!-- adr-index:end -->
