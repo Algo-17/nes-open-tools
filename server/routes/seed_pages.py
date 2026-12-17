@@ -35,7 +35,7 @@ from ..forms import (
 from ..ratelimit import client_key
 from ..ratings import Ratings, seed_rating, seed_stroke_indexes
 from ..round_indexes import player_index, seed_play
-from ..rounds import rounds_for_seed
+from ..rounds import round_count_for_seed, rounds_for_seed
 from ..seeds import insert_seed, load_seed, load_seed_holes, load_unfinished_ips
 from ..strings import Strings
 from ..timings import OK, Sample
@@ -334,6 +334,8 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
         hidden = scores_hidden(db, seed_id, None if user is None else user.id, now)
         # an open daily's scores never reach the page of a viewer who has not played it
         rounds = [] if hidden else rounds_for_seed(db, seed_id)
+        # but how many there are does, beside the rounds heading
+        round_count = round_count_for_seed(db, seed_id) if hidden else len(rounds)
         seed_daily = daily_for_seed(db, seed_id)
         # a day's results, to a viewer who may see its scores: while it is open, one who
         # has played it
@@ -368,6 +370,7 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
                 "viewer_id": None if user is None else user.id,
                 "scores_hidden": hidden,
                 "rounds": rounds,
+                "round_count": round_count,
                 # scores stay collapsed, so as not to spoil the seed, until the viewer
                 # has recorded a round of their own on it
                 "rounds_open": user is not None

@@ -356,11 +356,11 @@ text = "Totals"
 # Recorded rounds: every round scanned from this seed's ROMs, fewest strokes first.
 
 [seed.rounds.heading]
-note = "h2 over the rounds section while no round has been submitted for this seed, above seed.rounds.none; seed.rounds.heading_count replaces it once there are rounds"
+note = "h2 over the rounds section while no round has been submitted for this seed, above seed.rounds.none, even on an open daily; seed.rounds.heading_count replaces it once there are rounds"
 text = "Completed Rounds"
 
 [seed.rounds.heading_count]
-note = "h2 summary of the collapsible card holding the rounds table; collapsed until the viewer has submitted a round of their own, so scores aren't spoiled before playing; {count} rounds submitted, at least 1"
+note = "h2 summary of the collapsible card holding the rounds table; collapsed until the viewer has submitted a round of their own, so scores aren't spoiled before playing; also the h2 over seed.rounds.hidden_daily on an open daily; {count} rounds submitted, at least 1"
 text = "Completed Rounds ({count})"
 
 [seed.rounds.hole]
@@ -575,20 +575,12 @@ text = "Updated Daily Seed"
 note = "marker beside seed.daily.mark: the day was withdrawn and counts for nothing; the seed still plays as any seed"
 text = "(withdrawn daily seed)"
 
-[seed.daily.players]
-note = "on a daily's seed page, under its theme, to every viewer, even one whose scores are hidden; {count} how many players have recorded a round on the day so far, 0 or 2 and up (1 is seed.daily.players_one); counts only, no scores"
-text = ""
-
-[seed.daily.players_one]
-note = "as seed.daily.players, when exactly one player has recorded a round on the day"
-text = ""
-
 [seed.daily.calendar]
 note = "link from a daily's seed page to the calendar of dailies, at its month"
 text = "Calendar"
 
 [seed.rounds.hidden_daily]
-note = "in place of the rounds table while a daily is open, to a viewer who has not recorded a round on it: scores show once they submit their own"
+note = "in place of the rounds table while a daily is open and has rounds, to a viewer who has not recorded a round on it, under seed.rounds.heading_count: scores show once they submit their own"
 text = "This is an official Daily Seed, so scorecards are hidden until you've submitted one yourself."
 
 [seed.rating.course]
