@@ -62,6 +62,10 @@ class Config:
     #: the key a daily's PRNG seed is hashed under (`golf/randomizer/daily.py`); without
     #: one the site generates no dailies
     daily_secret: str | None = None
+    #: the community Discord server's invite URL, which `/discord` redirects to and the
+    #: footer and home page link through; unset, they show no link and `/discord` is
+    #: not found
+    discord_invite: str | None = None
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] = os.environ) -> "Config":
@@ -91,6 +95,7 @@ class Config:
             prewarm_transforms=(get("prewarm_transforms") or "").strip().lower()
             in TRUE_WORDS,
             daily_secret=get("daily_secret"),
+            discord_invite=get("discord_invite"),
         )
 
     @property
@@ -106,6 +111,10 @@ class Config:
         """Discord sign-in is configured, or the development bypass stands in for it."""
         return self.dev_login or self.discord_enabled
 
+    @property
+    def discord_invite_enabled(self) -> bool:
+        return bool(self.discord_invite)
+
     def is_admin(self, discord_id: str) -> bool:
         return discord_id in self.admin_users
 
@@ -120,6 +129,10 @@ class Config:
             )
         if not known_level(self.log_level):
             raise ConfigError(f"{self.log_level} is not a logging level")
+        if self.discord_invite and urlsplit(self.discord_invite).scheme != "https":
+            raise ConfigError(
+                f"the Discord invite must be an https URL, not {self.discord_invite}"
+            )
         if self.discord_enabled and not self.session_secret:
             raise ConfigError(
                 "Discord sign-in needs a session secret (GOLF_SESSION_SECRET)"

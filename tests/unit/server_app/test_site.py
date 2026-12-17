@@ -265,3 +265,36 @@ def test_home_shows_no_update_line_without_an_updates_page(fake_builder, tmp_pat
         builder=fake_builder, pages=PageCatalog.load(tmp_path)
     ) as test_client:
         assert "latest-update" not in test_client.get("/").text
+
+
+INVITE = "https://discord.gg/example"
+
+
+def test_discord_redirects_to_the_configured_invite(fake_builder):
+    config = Config(database=":memory:", discord_invite=INVITE)
+    with TestClient(create_app(config, builder=fake_builder)) as client:
+        response = client.get("/discord", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["location"] == INVITE
+
+
+def test_discord_is_not_found_without_an_invite(client):
+    assert client.get("/discord", follow_redirects=False).status_code == 404
+
+
+def test_the_footer_and_home_link_the_discord_when_an_invite_is_set(fake_builder):
+    config = Config(database=":memory:", discord_invite=INVITE)
+    with TestClient(create_app(config, builder=fake_builder)) as client:
+        home = client.get("/").text
+        rom = client.get("/rom").text
+    footer = home[home.index('<footer class="container site-footer">') :]
+    assert '<small class="discord-invite"><a href="/discord">' in footer
+    assert '<p class="discord-invite">' in home[: home.index("<footer")]
+    assert '<small class="discord-invite"><a href="/discord">' in rom
+    # pages link the site's own address, never the invite, which can change
+    assert INVITE not in home
+
+
+def test_no_page_links_the_discord_without_an_invite(client):
+    for path in ("/", "/rom"):
+        assert 'href="/discord"' not in client.get(path).text

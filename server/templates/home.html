@@ -148,4 +148,10 @@
       </article>
     </li>
   </ol>
+
+  {% if discord_invite_enabled %}
+    <p class="discord-invite">
+      <a href="/discord">{{ t("home.discord") }}</a>
+    </p>
+  {% endif %}
 {% endblock %}

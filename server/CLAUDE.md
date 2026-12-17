@@ -24,7 +24,8 @@ in this package.
   function that takes the app's `templates` and builds the `APIRouter` `create_app`
   includes:
   - `server/routes/site.py` (`site_router`): `/`, `/rom`, `/rangefinder` and its
-    metadata, the Markdown pages under `/pages/`, `/favicon.ico` and `/healthz`
+    metadata, the Markdown pages under `/pages/`, `/favicon.ico`, `/discord` (a redirect to
+    the community Discord's invite, `Config.discord_invite`) and `/healthz`
   - `server/routes/seed_pages.py` (`seed_router`): `/generate`, `/mystery` (a seed from
     an uploaded request file, ADR 0016; not found unless `Config.mystery_seeds`) and `/h/<id>`, with its manifest, its IPS
     download and its yardage book
@@ -76,7 +77,7 @@ in this package.
   `ensure_daily`.
 - `server/auth.py` holds sign-in: `DiscordClient` (the two OAuth2 calls), `safe_next` for
   return paths, and `current_user(request)`, the one way a route gets the signed-in
-  `User`. Templates get `user`, `sign_in_enabled` and `return_path` from the context
+  `User`. Templates get `user`, `sign_in_enabled`, `discord_invite_enabled` and `return_path` from the context
   processor in `create_app`. The session cookie holds only `users.id`, plus the OAuth
   state and return path while a Discord sign-in is under way. `app.state.discord` is the
   client, or None when Discord is not configured.

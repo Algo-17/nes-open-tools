@@ -67,6 +67,10 @@ will show up on the seed page and on your account page.
 Stats, analytics, and leaderboards are coming soon!
 """
 
+[home.discord]
+note = "plain: a chip under the four step cards, the whole of it a link to the community Discord server (through /discord, which redirects to its invite); an invitation to join; shown only when an invite is configured"
+text = ""
+
 [home.daily.heading]
 note = "plain: small label above the Daily Seed box's title, which is the day's theme name (as Easy Monday), with the date under it"
 text = "Today's Daily Seed"
