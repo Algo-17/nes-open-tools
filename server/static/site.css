@@ -310,9 +310,21 @@ article.rom:not([data-state="stored"]) > footer {
   display: none;
 }
 
-/* Home page: the newest update, a quiet chip linking to its card on the Updates page
-   (ADR 0031), muted until hovered so it doesn't compete with the heading. */
-main p.latest-update a {
+/* Home page chips, on one row under the about paragraph, above the dailies: the community Discord, and the newest
+   update, linking to its card on the Updates page (ADR 0031); quiet and muted until
+   hovered, so they don't compete with the heading. */
+main .home-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--pico-spacing) * 0.5);
+  margin-bottom: var(--pico-typography-spacing-vertical);
+}
+
+main .home-chips > p {
+  margin: 0;
+}
+
+main p:is(.latest-update, .discord-invite) a {
   display: inline-block;
   padding: 0.15rem 0.75rem;
   font-size: 0.875em;
@@ -322,7 +334,7 @@ main p.latest-update a {
   text-decoration: none;
 }
 
-main p.latest-update a:is(:hover, :focus-visible) {
+main p:is(.latest-update, .discord-invite) a:is(:hover, :focus-visible) {
   color: var(--pico-primary);
   border-color: var(--pico-primary);
 }

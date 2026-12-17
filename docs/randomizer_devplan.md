@@ -253,6 +253,7 @@ qr_seed_id INTEGER NOT NULL UNIQUE CHECK (qr_seed_id BETWEEN 1 AND 8392993658683
 |---|---|
 | `GET /` | What this is, links to ROM setup and generate |
 | `GET /pages/<slug>` | A checked-in Markdown page, or a collection page with one card per entry file; enabled unlisted pages remain available by direct URL, while disabled pages answer 404. Each enabled page is registered as a route of its own, so its timings are too |
+| `GET /discord` | A 302 to the community Discord server's invite, `GOLF_DISCORD_INVITE`, the address the footer and home page link, so a shared link outlives a replaced invite. Not found when unset |
 | `GET /rom` | ROM setup, pure client-side: pick files, hash, store in IndexedDB, show verified status |
 | `GET /rangefinder`, `GET /rangefinder/metadata.json` | The rangefinder, and its metadata, uncached: the vanilla courses `golf-rehydrate` rendered, then the community courses and each author's loose holes, newest live versions untransformed, rendered on first ask as a yardage book's are (`server/rangefinder.py`) |
 | `GET /generate`, `POST /generate` | Settings form: course mode (and the course, for a vanilla course), source ROMs and community holes (checkboxes, all on by default), at least 2 new holes a nine (off; ADR 0042), the expert cap, the mirror and hazard chances, wind, music or random, and club rules in a collapsed section of their own, open when a returned form has them set. The mercy point and tag filters take their defaults. POST makes a request (ADR 0016), resolves it and redirects to the seed page |
@@ -298,7 +299,9 @@ ships), the Discord client id and secret `GOLF_DISCORD_CLIENT_ID` and
 `GOLF_DISCORD_CLIENT_SECRET`, the session secret `GOLF_SESSION_SECRET`, the admin users
 `GOLF_ADMIN_USERS`, the host users `GOLF_HOST_USERS`, the development login bypass `GOLF_DEV_LOGIN`, the log level
 `GOLF_LOG_LEVEL`, `GOLF_MYSTERY_SEEDS`, which turns on the mystery seed page,
-`GOLF_PREWARM_TRANSFORMS`, which fills the hole transform caches at startup, and
+`GOLF_PREWARM_TRANSFORMS`, which fills the hole transform caches at startup,
+`GOLF_DISCORD_INVITE`, the community Discord server's invite, which `/discord` redirects
+to and the footer and home page link through, and
 `GOLF_DAILY_SECRET`, the key a daily seed's PRNG seed is hashed under, without which the
 site generates no dailies.
 

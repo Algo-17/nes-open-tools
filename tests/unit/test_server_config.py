@@ -20,6 +20,8 @@ def test_an_empty_environment_gives_the_defaults():
     assert config.dev_login is False
     assert config.mystery_seeds is False
     assert config.prewarm_transforms is False
+    assert config.discord_invite is None
+    assert config.discord_invite_enabled is False
 
 
 def test_every_variable_overrides_its_field():
@@ -37,6 +39,7 @@ def test_every_variable_overrides_its_field():
             "GOLF_DEV_LOGIN": "1",
             "GOLF_MYSTERY_SEEDS": "on",
             "GOLF_PREWARM_TRANSFORMS": "yes",
+            "GOLF_DISCORD_INVITE": "https://discord.gg/example",
         }
     )
     assert config == Config(
@@ -52,6 +55,7 @@ def test_every_variable_overrides_its_field():
         dev_login=True,
         mystery_seeds=True,
         prewarm_transforms=True,
+        discord_invite="https://discord.gg/example",
     )
 
 
@@ -102,6 +106,13 @@ def test_discord_sign_in_needs_a_session_secret():
         discord_client_id="id", discord_client_secret="secret", session_secret="s"
     ).validate()
     Config().validate()
+
+
+def test_the_discord_invite_must_be_https():
+    Config(discord_invite="https://discord.gg/example").validate()
+    for invite in ("http://discord.gg/example", "discord.gg/example"):
+        with pytest.raises(ConfigError, match="https"):
+            Config(discord_invite=invite).validate()
 
 
 @pytest.mark.parametrize("value", ["1234 5678", "1234,5678", " 1234 ,\t5678, "])

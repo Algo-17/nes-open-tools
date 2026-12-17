@@ -128,6 +128,9 @@
     </main>
     <footer class="container site-footer">
       <small>{{ t("footer.affiliation") }}</small>
+      {% if discord_invite_enabled %}
+        <small class="discord-invite"><a href="/discord">{{ t("footer.discord") }}</a></small>
+      {% endif %}
       {% if site_version %}<small class="version">{{ site_version }}</small>{% endif %}
     </footer>
     {% block scripts %}{% endblock %}
