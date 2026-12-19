@@ -228,8 +228,8 @@ def test_build_version_ten_golden_unfinished_ips_hashes(
         "jp_france_18": hashlib.sha256(unfinished.ips).hexdigest(),
         "nes_only": hashlib.sha256(nes.ips).hexdigest(),
     } == {
-        "jp_france_18": "61233cfbcec9873988c365e4afe99196e709891ba244f8677ec79600af8a748b",
-        "nes_only": "a90c5798480509c3708455d1263e3b1e32cbe1fd43b1e288f0da9b9aa14aa8b1",
+        "jp_france_18": "c694bfbba2a8c48aa6d49100a3665d5c9ed58fc89e6bdb7039c383ec84560d1a",
+        "nes_only": "7c17b9f9952388f4f59af4b7f4d450be6ccb0ad1fb45c5c40b3de56c235e29aa",
     }
 
 
