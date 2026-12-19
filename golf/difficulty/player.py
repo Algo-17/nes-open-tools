@@ -25,6 +25,7 @@ from dataclasses import dataclass, field, replace
 from functools import cache, lru_cache
 
 from golf.core.rng import lfsr_step
+from golf.difficulty.shot_scenes import ShotScenes
 from golf.physics import meter
 from golf.physics.flights import Flights
 from golf.physics.rules import BallAtRest, play_on
@@ -180,6 +181,7 @@ class Hole:
     batch: Callable[[Sequence[ShotInput]], list[Result]] | None = field(
         default=None, compare=False, repr=False
     )
+    scenes: ShotScenes | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -396,7 +398,10 @@ def outcomes(
 
 def shot_result(shot: ShotInput, hole: Hole) -> Result:
     """Where one shot, exactly as given, leaves the next one: what `outcomes` adds up."""
-    if hole.flights is None:
+    if hole.scenes is not None:
+        shot, scene = hole.scenes.prepare(shot)
+        finished = simulate(shot, hole.ground, hole.tables, flag=hole.flag, scene=scene)
+    elif hole.flights is None:
         finished = simulate(shot, hole.ground, hole.tables, flag=hole.flag)
     else:
         finished = hole.flights.simulate(shot, hole.ground, hole.flag)

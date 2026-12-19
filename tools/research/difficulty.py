@@ -131,6 +131,11 @@ def main() -> None:
         "--native", action="store_true", help="build and use the Rust solver kernels"
     )
     parser.add_argument(
+        "--scene-trees",
+        action="store_true",
+        help="include behind-the-golfer tree collisions in evaluated shots",
+    )
+    parser.add_argument(
         "--profile", action="store_true", help="log wall time by phase in each round"
     )
     parser.add_argument(
@@ -172,6 +177,7 @@ def main() -> None:
         error_points=args.error_points,
         native_library=native_library,
         profile=args.profile,
+        scene_trees=args.scene_trees,
     )
     totals = {"par": 0, "tee": 0.0, "recheck": 0.0}
     rows = []
@@ -293,6 +299,7 @@ def solve_hole(
                     "pin": pin,
                     "pin_index": args.pin,
                     "skill": args.skill,
+                    **({"scene_trees": True} if settings.scene_trees else {}),
                     "unvalued": solution.unvalued,
                     "rounds": solution.rounds,
                     "states": states,

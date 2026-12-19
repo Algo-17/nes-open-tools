@@ -2,6 +2,7 @@
 //! Positions and velocities retain the game's fixed-point register widths.
 mod cup;
 mod landing;
+mod scene;
 
 const MASK24: u32 = 0x00ff_ffff;
 const ROUGH: u8 = 2;
@@ -55,6 +56,12 @@ pub struct Shot {
     spin: u8,
     aim: u8,
     bunker_depth: u8,
+}
+
+#[repr(C)]
+pub struct SceneInput {
+    memory: *const scene::Memory,
+    aim: u8,
 }
 
 #[repr(C)]
@@ -141,6 +148,7 @@ struct Ball {
     landing_processed: u8,
     scene_depth: u8,
     readout_position: Option<(u8, u16)>,
+    screen_x: u8,
     in_green_box: bool,
     previous_lie: u8,
     bunker_frames: u8,
@@ -456,7 +464,7 @@ fn divide(numerator: u16, divisor: u16) -> u16 {
     quotient
 }
 
-fn project(b: &mut Ball, shot: &Shot, t: &Tables) {
+fn project(b: &mut Ball, shot: &Shot, aim: u8, t: &Tables) {
     b.scene_depth = 0;
     let origin_x = shot.x >> 8;
     let ball_x = b.x >> 8;
@@ -469,7 +477,7 @@ fn project(b: &mut Ball, shot: &Shot, t: &Tables) {
     {
         return;
     }
-    let (u, v) = rotate(dx, dy as u16, shot.aim, t);
+    let (u, v) = rotate(dx, dy as u16, aim, t);
     let depth = middle(v) as u16 + 15;
     if ((depth >> 8) as u8).wrapping_add((v >> 16) as u8) != 0 {
         return;
@@ -505,6 +513,11 @@ fn project(b: &mut Ball, shot: &Shot, t: &Tables) {
     };
     if depth != 0 {
         b.scene_depth = depth;
+        b.screen_x = if left {
+            0x90 - offset as u8
+        } else {
+            0x90 + offset as u8
+        };
         b.screen_y = 0x65u16.wrapping_sub(rise);
     }
 }
@@ -712,6 +725,8 @@ fn step(b: &mut Ball, shot: &Shot, g: &Ground, t: &Tables, hi_lo: u8, putting: b
 /// # Safety
 /// Buffers must be valid and aligned for the lengths specified, shot and terrain
 /// codes must be in range for the ROM tables, and rests must not overlap inputs.
+/// When supplied, scene_inputs has one entry per shot, and each non-null
+/// scene pointer addresses a 64 KiB image held for the duration of the call.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn simulate_shots(
     t: &Tables,
@@ -721,6 +736,7 @@ pub unsafe extern "C" fn simulate_shots(
     launch_terrain: Option<&Terrain>,
     shots: *const Shot,
     count: usize,
+    scene_inputs: *const SceneInput,
     pin: u32,
     rests: *mut Rest,
 ) -> bool {
@@ -735,7 +751,15 @@ pub unsafe extern "C" fn simulate_shots(
             slice::from_raw_parts_mut(rests, count),
         )
     };
-    for (shot, result) in shots.iter().zip(rests) {
+    let scenes = if scene_inputs.is_null() {
+        None
+    } else {
+        Some(unsafe { slice::from_raw_parts(scene_inputs, count) })
+    };
+    for (i, (shot, result)) in shots.iter().zip(rests).enumerate() {
+        let scene_input = scenes.map(|scenes| &scenes[i]);
+        let scene_aim = scene_input.map_or(shot.aim, |scene| scene.aim);
+        let memory = scene_input.and_then(|scene| unsafe { scene.memory.as_ref() });
         let terrain = launch_terrain
             .copied()
             .unwrap_or_else(|| ground.at((shot.x >> 16) as u8, (shot.y >> 16) as u16));
@@ -772,7 +796,16 @@ pub unsafe extern "C" fn simulate_shots(
             }
             step(&mut ball, shot, &ground, t, hi_lo, putting && cup.is_some());
             if ball.view == BEHIND {
-                project(&mut ball, shot, t);
+                project(&mut ball, shot, scene_aim, t);
+                if let Some(memory) = memory.filter(|_| ball.scene_depth != 0) {
+                    ball.tree_hit = scene::collide(
+                        memory,
+                        ball.screen_x,
+                        ball.screen_y,
+                        ball.scene_depth,
+                        ball.tree_hit,
+                    );
+                }
             }
             switch_view(&mut ball, shot, &cup, t, frames);
         }

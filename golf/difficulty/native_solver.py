@@ -10,6 +10,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from golf.physics.perspective import PerspectiveScene
 from golf.physics.shot import MAX_FRAMES, Flag
 from golf.physics.state import Ground, ShotInput, Terrain, UniformGround
 from golf.physics.tables import PhysicsTables
@@ -121,6 +122,7 @@ def _load(path: str) -> ct.CDLL:
         ct.c_void_p,
         ct.c_void_p,
         ct.c_size_t,
+        ct.c_void_p,
         ct.c_uint32,
         ct.c_void_p,
     ]
@@ -396,6 +398,7 @@ _TABLES = (
 _SHOT = np.dtype(
     "uint32,uint32,uint16,uint16,uint8,uint8,uint8,uint8,int8,uint8,uint8,uint8"
 )
+_SCENE = np.dtype("uintp,uint8", align=True)
 _REST = np.dtype("uint32,uint32,uint32,uint32,uint8,uint8,uint8,uint8")
 _TERRAIN = np.dtype("uint32,uint32,uint8,uint8,uint8,uint8")
 
@@ -455,12 +458,35 @@ class Physics:
         shots: Sequence[ShotInput],
         flag: Flag | None,
         launch: Terrain | None = None,
+        scenes: Sequence[PerspectiveScene | None] | None = None,
     ) -> list[Rest]:
         if not shots:
             return []
-        if any(shot.wind_speed or shot.scene_aim is not None for shot in shots):
-            raise ValueError(
-                "native physics expects calm shots with the default scene aim"
+        if any(shot.wind_speed for shot in shots):
+            raise ValueError("native physics expects calm shots")
+        if scenes is not None and len(scenes) != len(shots):
+            raise ValueError("scene list must match the batch of shots")
+        scene_inputs = None
+        buffers = {}
+        if (scenes is not None and any(scenes)) or any(
+            shot.scene_aim is not None for shot in shots
+        ):
+            if scenes is None:
+                scenes = [None] * len(shots)
+            for scene in dict.fromkeys(scenes):
+                if scene is not None:
+                    if len(scene.memory) != 0x10000:
+                        raise ValueError("native physics requires a 64 KiB scene image")
+                    buffers[scene] = ct.c_ubyte.from_buffer(scene.memory)
+            scene_inputs = np.array(
+                [
+                    (
+                        ct.addressof(buffers[scene]) if scene is not None else 0,
+                        shot.aim if shot.scene_aim is None else shot.scene_aim,
+                    )
+                    for shot, scene in zip(shots, scenes, strict=True)
+                ],
+                dtype=_SCENE,
             )
         inputs = np.fromiter(
             (
@@ -496,9 +522,12 @@ class Physics:
             None if terrain is None else terrain.ctypes.data,
             inputs.ctypes.data,
             len(shots),
+            None if scene_inputs is None else scene_inputs.ctypes.data_as(ct.c_void_p),
             pin,
             rests.ctypes.data,
         )
+        # The exported bytearray buffers keep the scene memory alive across the call.
+        buffers.clear()
         if not valid:
             raise ValueError("native shot input falls outside the ROM table ranges")
         results = [Rest(*row) for row in rests.tolist()]

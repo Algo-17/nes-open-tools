@@ -88,10 +88,12 @@ from golf.difficulty.player import (
     rng_states,
     swings,
 )
+from golf.difficulty.shot_scenes import ShotScenes
 from golf.formats.hole_data import HoleData
 from golf.physics.landing import FIRST_SPIN_CLUB
+from golf.physics.scene import SceneTables
 from golf.physics.shot import Flag
-from golf.physics.state import Lie, Spin
+from golf.physics.state import Lie, ShotInput, Spin
 from golf.physics.tables import PhysicsTables
 from golf.physics.terrain import HoleGround, TerrainTables
 
@@ -191,6 +193,8 @@ class Settings:
     """Optional library with native kernels used by the solver."""
     profile: bool = False
     """Log the wall time of each phase of the solve."""
+    scene_trees: bool = False
+    """Use behind-the-golfer trees when evaluating real shots."""
 
 
 @dataclass
@@ -251,6 +255,7 @@ def _make_context(
     table_path: str | None,
     skill: Skill,
     native_library: str | None = None,
+    scene_trees: bool = False,
 ) -> _Context:
     rom = RomReader(rom_path)
     tables = PhysicsTables.from_rom(rom)
@@ -258,20 +263,34 @@ def _make_context(
     hole_data.load(Path(hole_path))
     ground = HoleGround(hole_data, TerrainTables.from_rom(rom))
     flag = Flag.for_pin(hole_data, pin)
-    hole = Hole(ground, tables, flag)
+    scenes = (
+        ShotScenes(ground, SceneTables.from_rom(rom), flag) if scene_trees else None
+    )
+    hole = Hole(ground, tables, flag, scenes=scenes)
     physics = None
     if native_library is not None:
         physics = simulator = native_solver.Physics(
             native_library, tables, ground, ground.bottom_y
         )
+
+        def play_batch(shots: Sequence[ShotInput]) -> list[Result]:
+            if scenes is None or not shots:
+                rests = simulator.play(shots, flag)
+            else:
+                prepared, maps = zip(
+                    *(scenes.prepare(shot) for shot in shots), strict=True
+                )
+                rests = simulator.play(prepared, flag, scenes=maps)
+            return [
+                rest_result(shot, rest) for shot, rest in zip(shots, rests, strict=True)
+            ]
+
         hole = Hole(
             ground,
             tables,
             flag,
-            batch=lambda shots: [
-                rest_result(shot, rest)
-                for shot, rest in zip(shots, simulator.play(shots, flag), strict=True)
-            ],
+            batch=play_batch,
+            scenes=scenes,
         )
     table = load(Path(table_path)) if table_path else None
     return _Context(hole, ground, table, skill, tables, flag, ground.bottom_y, physics)
@@ -764,7 +783,13 @@ def _start(rom_path, hole_path, pin, table_path, skill, settings) -> None:
     global _context
     _configure(settings)
     _context = _make_context(
-        rom_path, hole_path, pin, table_path, skill, settings.native_library
+        rom_path,
+        hole_path,
+        pin,
+        table_path,
+        skill,
+        settings.native_library,
+        settings.scene_trees,
     )
 
 
