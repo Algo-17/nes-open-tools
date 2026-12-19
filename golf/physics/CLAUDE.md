@@ -74,7 +74,8 @@ must be mirrored there.
 `golf/difficulty/native/src/physics.rs` batches calm shots through the solver's
 shot-to-rest path. It uses the tables and terrain supplied by Python and
 compares final positions, lies, drops and cup results against `simulate` in
-`tests/integration/test_difficulty_native_rom.py`. Mirror changes to the
+`tests/integration/test_difficulty_native_rom.py`. The two must match exactly
+(ADR 0050). Mirror changes to the
 solver's physics in that backend and run those comparisons along with the ROM
 tests. The Python model supplies the full frame trace. Scene collisions are
 checked against shots played through the ROM in
