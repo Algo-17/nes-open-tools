@@ -78,7 +78,9 @@ def test_native_green_scorer_preserves_press_weights_and_aim_errors(library):
         weights[weights < 0.8] = 0.0
     errors = [(-2, 0.25), (0, 0.5), (2, 0.25)]
     expected = np.full((3, 3, 12, 93), np.inf)
-    aimed = sum(mass * costs[..., 2 + error : 95 + error] for error, mass in errors)
+    aimed = np.zeros((3, 3, 49, 93))
+    for error, mass in errors:
+        aimed += mass * costs[..., 2 + error : 95 + error]
     for speed, weights in enumerate(power):
         expected[:, speed, : len(weights)] = np.einsum(
             "fk,pkj->pfj", weights, aimed[:, speed]
