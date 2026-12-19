@@ -267,7 +267,9 @@ The solves behind **Results** are kept in the repository, slimmed:
 - `data/difficulty/holes.json`: one row per hole: its lineage as the catalog and
   `data/catalog/curation.json` name it (`nes_us/16`, `jp_uk/02`), par, yards, handicap,
   expected strokes from the tee, strokes over par, `unvalued` (visits a hole to spots too
-  rare to value, which borrow their values), rounds, skill and pin.
+  rare to value, which borrow their values), rounds, skill and pin. The report also
+  writes `scene_trees`, whether a solve had behind-the-golfer trees; the kept rows have
+  no such field, and had none.
 - `data/difficulty/solves-skill3-pin0.tar.xz`: every hole's solve as `golf-difficulty
   --output` writes it, less each state's `played` list (every intent tried there, with
   its screen rank): per state its class, pixel, expected strokes, visits a hole and chosen
@@ -664,7 +666,7 @@ PYTHONPATH=. .cache/pypy/bin/python -u -m tools.research.difficulty nes_open_us.
 ```
 
 **Native solver.** Add `--native` to build the dependency-free Rust library with
-Cargo and use it from CPython or PyPy. It batches calm shots, scores the
+Cargo and use it from CPython or PyPy (ADR 0050). It batches calm shots, scores the
 landing-table screen and the green, and runs the off-green value sweeps.
 The native physics returns the terminal registers used for the next shot,
 including water drops and bunker depth. The Python physics remains the
