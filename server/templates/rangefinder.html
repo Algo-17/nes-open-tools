@@ -1,17 +1,25 @@
 {% extends "base.html" %}
 {% import "_rangefinder.html" as viewer %}
+{% import "_stream.html" as stream %}
 
 {% block title %}{{ t_plain("rangefinder.title") }}{% endblock %}
 
 {% block styles %}{{ viewer.styles() }}{% endblock %}
 
 {% block content %}
-  {% call viewer.viewer(metadata_url, stream_url) %}
+  {% call viewer.viewer(metadata_url) %}
     <hgroup>
       <h1>{{ t("rangefinder.heading") }}</h1>
-      <p>{{ t("rangefinder.intro") }}</p>
+      <p>
+        {{ t("rangefinder.intro") }}
+        <span aria-hidden="true">·</span>
+        {{ stream.link(stream_url) }}
+      </p>
     </hgroup>
   {% endcall %}
 {% endblock %}
 
-{% block scripts %}{{ viewer.scripts(rangefinder_strings) }}{% endblock %}
+{% block scripts %}
+  {{ viewer.scripts(rangefinder_strings) }}
+  {{ stream.script() }}
+{% endblock %}

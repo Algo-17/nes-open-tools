@@ -1,6 +1,10 @@
 # Player-visible text for Stream Mode, the rangefinder's window for streams
 # (stream.html). See server/CLAUDE.md.
 
+[stream.launch]
+note = "link opening Stream Mode at the shown hole, in a window of its own; under the heading of the rangefinder page and of a yardage book, after a dot"
+text = "launch stream mode"
+
 [stream.title]
 note = "plain: browser tab and window title of Stream Mode; the window shows one hole for a stream to capture"
 text = "Stream Mode"
@@ -225,8 +229,6 @@ text = "{value}%"
 note = "plain: a pixel setting's value beside its slider; receives value in pixels"
 text = "{value}px"
 
-# Paste these at the end of server/strings/stream.toml
-
 [stream.settings_title]
 note = "plain: browser tab and window title of Stream Mode's settings window"
 text = "Stream Mode Settings"
@@ -254,7 +256,6 @@ text = "No"
 [stream.settings_map_hole]
 note = "label of the checkbox showing the hole's number in the map's top-left corner, for a window shown without its header"
 text = "Show Hole # on Map"
-
 
 [stream.settings_map_total]
 note = "label of the checkbox showing the measured total in the map's bottom-left corner, for a window shown without its total box"

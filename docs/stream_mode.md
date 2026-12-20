@@ -5,23 +5,42 @@
 Stream Mode is the rangefinder in a window of its own, made for a stream to capture:
 one hole at a time, NES-styled, with nothing of the site around it and controls that
 show only while the mouse is over the window. The rangefinder page and a seed's yardage
-book each have a Stream Mode button, which opens it at the hole they show.
+book each link to it under their heading, which opens it at the hole they show.
 
-Code: `server/templates/stream.html` and `stream_settings.html`,
-`server/static/rangefinder/stream.js`, `stream_settings.js`, `settings.js` and
-`stream.css` beside them, the routes in `server/routes/site.py` (`/rangefinder/stream`
-and `/rangefinder/stream/settings`)
-and `server/routes/seed_pages.py` (`/h/<id>/book/stream`), and the strings in
+Code: `server/templates/stream.html` and `stream_settings.html`, with `_stream.html` (the
+link) beside them; `server/static/rangefinder/stream.js`, `stream_settings.js`,
+`stream_launcher.js`, `settings.js` and `stream.css`; the routes in
+`server/routes/site.py` (`/rangefinder/stream` and `/rangefinder/stream/settings`) and
+`server/routes/seed_pages.py` (`/h/<id>/book/stream`); and the strings in
 `server/strings/stream.toml`.
+
+**Support is best-effort.** Stream Mode is a contribution, maintained with jcsmithga. It may
+lag behind the rangefinder, and is no reason to hold back a change to the rangefinder or
+the yardage book.
+
+## What it shares with the rangefinder
+
+The rangefinder and the yardage book do not depend on Stream Mode: their scripts never
+import its modules, and `_rangefinder.html` does not mention it. Stream Mode depends on
+them for:
+
+- the metadata's fields, which `tests/unit/server_app/test_stream_mode.py` lists, so a
+  renamed one fails there rather than on a stream
+- `measure.js` (`MeasurementState`) and `strings.js` (`makeT`)
+- the address's `course` and `hole` parameters
+
+It draws, zooms and shows the green with code of its own, on purpose: sharing more would
+tie each view's changes to the other's.
 
 ## The window
 
-- **One window.** The button opens the page with `window.open` under one name, so a
+- **One window.** The link opens the page with `window.open` under one name, so a
   second click brings that window to the hole the page shows rather than opening
   another. It first opens at 600 by 1000 pixels, which holds a hole's width at 3x; the
   person streaming can resize it, and the frame follows. The window saves its size
   with the settings once a resize settles, and opens at that size after (browsers
-  forget the size of a window a page opens); Restore defaults keeps it.
+  forget the size of a window a page opens); a browser tab at the same address saves no
+  size. Restore defaults keeps the size.
 - **Its own page.** `stream.html` does not extend `base.html`: no nav, no footer and no
   Pico, so a window capture holds only the hole. It reads the same metadata as the page
   that opened it (`/rangefinder/metadata.json` or `/h/<id>/book.json`) and the same
@@ -35,7 +54,7 @@ and `server/routes/seed_pages.py` (`/h/<id>/book/stream`), and the strings in
 
 | Line | Rangefinder | Yardage book |
 |---|---|---|
-| Game | The course's `rom`: NES Open or Mario Open; a community course or author's holes are a community hole | The hole's `source.rom`; none is a community hole |
+| Game | The course's `rom`: NES Open or Mario Open, blank for a game it does not know; a community course or author's holes are a community hole | The hole's `source.rom`; none is a community hole |
 | Hole, par, yards | The hole's number on its course, its par and distance | Its number in playing order, its par and distance |
 | Origin | A course's name and the hole's number (`Japan 17`); an author's loose hole, author and name | `source`: course and number for a vanilla hole, else author and name |
 | Wind | None | The tee shot's, as the book shows it |
@@ -66,7 +85,7 @@ stored (`docs/yardage_book.md`).
   rangefinder and the seed's pin in a book, and an X above its top-left corner goes
   back to the hole. On the rangefinder's holes, which have several pins each, Left
   and Right step through the pins while the green shows, as on the rangefinder page,
-  and a line under the green says which pin shows; a seed's hole has its one pin, so
+  and a line under the green gives the keys; a seed's hole has its one pin, so
   there they still change the hole.
 
 ## The controls and the settings

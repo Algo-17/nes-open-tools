@@ -16,6 +16,8 @@ const ZOOMS = [2, 3, 4];
 const DEFAULT_ZOOM = 3;
 // Ctrl+wheel takes one step per notch, however many events a notch sends.
 const ZOOM_WHEEL_GAP_MS = 150;
+// The name of the window the link opens, its target in _stream.html.
+const STREAM_WINDOW = "nes-open-stream";
 // The settings window: its name, so the cog brings back the one already open, and its
 // first size, which holds the settings without scrolling on most screens.
 const SETTINGS_WINDOW = "nes-open-stream-settings";
@@ -48,8 +50,9 @@ const text = {
   game: (rom) => {
     if (rom === "nes_open_us") return t("stream.script.game_nes_open");
     if (rom === "mario_open_jp") return t("stream.script.game_mario_open");
-    return t("stream.script.game_community");
+    return ""; // a game this script does not know
   },
+  community: () => t("stream.script.game_community"),
   originCourse: (course, hole) => t("stream.script.origin_course", { course, hole }),
   originAuthor: (author, name) =>
     name == null
@@ -96,12 +99,12 @@ function origin(course, hole) {
         place: text.originCourse(source.course, source.hole),
       };
     return {
-      game: text.game(null),
+      game: text.community(),
       place: text.originAuthor(source.author, source.name),
     };
   }
   if (course.group_kind === "community")
-    return { game: text.game(null), place: text.originAuthor(course.name, hole.name) };
+    return { game: text.community(), place: text.originAuthor(course.name, hole.name) };
   return {
     game: text.game(course.rom),
     place: text.originCourse(course.name, hole.number),
@@ -244,6 +247,9 @@ class Stream {
         width + window.outerWidth - window.innerWidth,
         height + window.outerHeight - window.innerHeight,
       );
+    // A browser tab at this address is whatever size the browser is, which is no choice
+    // of a size for the window: only the window the link opened saves its own.
+    if (window.name !== STREAM_WINDOW) return;
     let pending;
     window.addEventListener("resize", () => {
       clearTimeout(pending);

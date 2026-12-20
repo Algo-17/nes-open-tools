@@ -205,23 +205,6 @@ def test_any_other_hole_comes_from_its_author(curation):
     }
 
 
-def test_the_book_opens_stream_mode_at_its_own_address(client):
-    seed_id, _ = transformed_seed(client)
-    page = client.get(f"/h/{seed_id}/book").text
-    assert f'data-stream-url="/h/{seed_id}/book/stream"' in page
-    stream = client.get(f"/h/{seed_id}/book/stream")
-    assert stream.status_code == 200
-    assert 'data-kind="book"' in stream.text
-    assert f'data-metadata-url="/h/{seed_id}/book.json"' in stream.text
-    assert 'id="stream-wind-arrow"' in stream.text
-    # one settings window for every Stream Mode window
-    assert 'data-settings-url="/rangefinder/stream/settings"' in stream.text
-
-
-def test_a_seed_that_does_not_exist_has_no_stream_mode(client):
-    assert client.get("/h/0000000001/book/stream").status_code == 404
-
-
 def test_the_rangefinder_page_keeps_its_courses_and_pins(client):
     page = client.get("/rangefinder").text
     assert 'data-kind="catalog"' in page

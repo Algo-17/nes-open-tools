@@ -59,7 +59,8 @@ def vanilla_courses(rangefinder_dir: Path, data_url: str) -> dict[str, Any]:
         return {}
     courses = json.loads(path.read_text())["courses"]
     for course in courses.values():
-        course["rom"] = GROUP_ROMS[course["group"]]
+        # None for a group Stream Mode has no name for, which it leaves blank
+        course["rom"] = GROUP_ROMS.get(course.get("group"))
         for hole in course["holes"]:
             hole["image"] = f"{data_url}/{hole['image']}"
             hole["green_image"] = f"{data_url}/{hole['green_image']}"

@@ -94,6 +94,7 @@ SCRIPT_PREFIXES = {
     "rangefinder/measure.js": None,
     "rangefinder/renderer.js": None,
     "rangefinder/stream.js": STREAM_SCRIPT_STRINGS,
+    "rangefinder/stream_launcher.js": None,
     "rangefinder/stream_settings.js": STREAM_SCRIPT_STRINGS,
     "rangefinder/settings.js": None,
     "rangefinder/strings.js": None,

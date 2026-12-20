@@ -38,7 +38,8 @@ Code: `server/yardage_book.py` (the book's metadata), `server/seeds.py` (the sto
 The seed's build hands its 18 holes to `insert_seed`, which stores each in `hole_data`
 as zlib-compressed canonical JSON under its content hash, and names the row in
 `seed_holes.data_hash` (ADR 0021, ADR 0024). A later release may transform a hole
-differently, or correct its catalog entry, so the book reads only these rows: it needs
+differently, or correct its catalog entry, so the book reads its holes only from these
+rows (only a source's names are today's, from curation and the author registry): it needs
 neither the catalog nor the hole store, and a hole the catalog has since withdrawn shows
 as the seed's ROM holds it. A hole two seeds share, such as any untransformed vanilla
 hole, is stored once, and a seed with every hole transformed adds about 20 KB.
