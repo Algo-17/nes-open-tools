@@ -36,9 +36,20 @@
   {% endif %}
 {% endmacro %}
 
-{% macro play_button(daily) %}
+{# An open daily's way to its seed page: to play it, or once the viewer has a card on it,
+   to see its results. Solid is for playing, an outline for looking. #}
+{% macro play_button(daily, card) %}
   <p class="daily-seed-play">
-    <a href="/h/{{ daily.seed_id }}" role="button">{{ t("home.daily.play") }}</a>
+    {% if card %}
+      <a href="/h/{{ daily.seed_id }}"
+         role="button"
+         class="outline"
+         data-action="results">{{ t("home.daily.results") }}</a>
+    {% else %}
+      <a href="/h/{{ daily.seed_id }}"
+         role="button"
+         data-action="play">{{ t("home.daily.play") }}</a>
+    {% endif %}
   </p>
 {% endmacro %}
 {% block content %}
@@ -71,7 +82,7 @@
       {{ daily_theme.description_paragraph(daily.theme) }}
       {{ open_facts(daily) }}
       {{ your_round(daily_card) }}
-      {{ play_button(daily) }}
+      {{ play_button(daily, daily_card) }}
     </article>
   {% endif %}
 
@@ -111,10 +122,13 @@
       {% endif %}
       {{ your_round(previous_card) }}
       {% if previous_open %}
-        {{ play_button(previous_daily) }}
+        {{ play_button(previous_daily, previous_card) }}
       {% else %}
         <p class="daily-seed-results">
-          <a href="/h/{{ previous_daily.seed_id }}">{{ t("home.yesterday.results") }}</a>
+          <a href="/h/{{ previous_daily.seed_id }}"
+             role="button"
+             class="outline"
+             data-action="results">{{ t("home.yesterday.results") }}</a>
         </p>
       {% endif %}
     </article>

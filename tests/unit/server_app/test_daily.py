@@ -258,6 +258,25 @@ def test_the_daily_seed_box_shows_a_player_their_own_round(site, today):
     assert "daily-seed-card" not in site.get("/").text
 
 
+def seed_button(html: str, seed_id: str) -> str | None:
+    """What the button to a daily's seed page is for, its `data-action`."""
+    found = re.search(
+        rf'<a href="/h/{seed_id}"\s+role="button"[^>]*data-action="(\w+)"', html
+    )
+    return None if found is None else found.group(1)
+
+
+def test_the_daily_seeds_button_turns_to_results_once_the_viewer_submits(site, today):
+    daily = make_daily(site, today)
+    assert seed_button(site.get("/").text, daily.seed_id) == "play"
+    play(site, daily.seed_id, "alice")
+    assert seed_button(site.get("/").text, daily.seed_id) == "results"
+    sign_in(site, "bob")
+    assert seed_button(site.get("/").text, daily.seed_id) == "play"
+    site.cookies.clear()
+    assert seed_button(site.get("/").text, daily.seed_id) == "play"
+
+
 @pytest.mark.parametrize("strokes, text", [(74, "+2"), (72, "E"), (70, "-2")])
 def test_a_card_reads_its_total_against_par(strokes, text):
     assert CardRound("abcdefghij", strokes, 72).to_par == text
@@ -285,8 +304,22 @@ def test_yesterdays_box_is_a_last_call_while_it_is_open(site, clock, today):
     assert f'data-day="{yesterday.day.isoformat()}"' in box
     assert 'data-state="open"' in box
     assert f'<time datetime="{yesterday.closes_at}" data-countdown>' in box
-    assert f'href="/h/{yesterday.seed_id}" role="button"' in box
+    assert seed_button(box, yesterday.seed_id) == "play"
     assert "daily-podium" not in box and "daily-seed-results" not in box
+
+
+def test_yesterdays_open_box_has_its_own_button(site, clock, today):
+    # scans are stamped with the real time, so the day played is the real one
+    tomorrow = today + timedelta(days=1)
+    yesterday = make_daily(site, today)
+    play(site, yesterday.seed_id, "alice")
+    daily = make_daily(site, tomorrow)
+    clock.now = opens_at(tomorrow) + timedelta(minutes=30)
+    page = site.get("/").text
+    box = previous_box(page)
+    assert box is not None
+    assert seed_button(box, yesterday.seed_id) == "results"
+    assert seed_button(page, daily.seed_id) == "play"
 
 
 def test_yesterdays_box_links_its_results_once_it_closes(site, clock, today):
@@ -297,7 +330,8 @@ def test_yesterdays_box_links_its_results_once_it_closes(site, clock, today):
     assert box is not None
     assert 'data-state="closed"' in box
     assert 'data-players="0"' in box
-    assert "data-countdown" not in box and 'role="button"' not in box
+    assert "data-countdown" not in box
+    assert seed_button(box, yesterday.seed_id) == "results"
     # nobody played, so there is no standing to show
     assert "daily-podium" not in box
     assert f'href="/h/{yesterday.seed_id}"' in box
