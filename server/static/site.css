@@ -190,16 +190,18 @@ header nav .nav-menu-panel ul.account {
   justify-content: space-between;
   align-items: center;
   margin-top: calc(var(--pico-spacing) * 0.5);
+  padding-top: calc(var(--pico-spacing) * 0.5);
   border-top: var(--pico-border-width) solid var(--pico-muted-border-color);
 }
 
-/* Sign-in state at the end of the nav. The sign-out button is a form so it can POST, sized
-   to sit in line with the links. */
+/* Sign-in state at the end of the nav. Sign In is a link and Sign Out a form so it can
+   POST, both buttons sized to sit in line with the links. */
 header nav ul.account form {
   margin: 0;
 }
 
-header nav ul.account button {
+header nav ul.account button,
+header nav ul.account a[role="button"] {
   margin: 0;
   padding: calc(var(--pico-nav-link-spacing-vertical) * 0.5)
     var(--pico-nav-link-spacing-horizontal);

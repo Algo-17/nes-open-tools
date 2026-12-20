@@ -100,8 +100,10 @@ seed row when it is made. This is a speed bump, as `randomizer.md` accepts.
 Nothing requires sign-in. Discord OAuth2 with the `identify` scope, hand-rolled with two
 httpx calls (`server/auth.py`): the code is exchanged for a token, the token reads
 `/users/@me`, and the token is thrown away. The session is a signed cookie through
-Starlette's session middleware, SameSite=lax, and holds only the user's `users.id`, plus
-the OAuth `state` and return path while a sign-in is under way. A second cookie,
+Starlette's session middleware, SameSite=lax, and holds only the user's `users.id` and when
+the cookie was last renewed, plus the OAuth `state` and return path while a sign-in is under
+way. It lasts a year from the last visit: `current_user` renews it, at most once a day. A
+second cookie,
 `golf_download`, holds a player's saved download settings, set by every successful
 download for a year, signed in or not; the seed page starts its download form from it
 (`docs/planning/download_settings.md`). A development-only login
@@ -112,8 +114,10 @@ localhost.
 - Seed pages are public.
 - Generating works signed out; the seed records its creator's `users.id` when there is
   one. Seed pages do not show it.
-- Downloading works signed out and produces a guest ROM. Signed in, it creates or
-  updates the user's entry and produces a ROM that can submit.
+- Downloading works signed out and produces a guest ROM, whose file name starts with
+  `GUEST_`. Signed in, it creates or updates the user's entry and produces a ROM that can
+  submit. A download from a page opened signed in, by a player who has since been signed
+  out, is refused rather than finished as a guest.
 - The QR endpoint requires nothing: the phone doing the scan may not be signed in, and
   the MAC is the authentication.
 - The admin pages under `/admin` admit the signed-in users whose Discord ids
@@ -262,7 +266,7 @@ qr_seed_id INTEGER NOT NULL UNIQUE CHECK (qr_seed_id BETWEEN 1 AND 8392993658683
 | `GET /h/<id>.json` | The manifest |
 | `GET /h/<id>/book` | The seed's yardage book: the rangefinder for its 18 holes as built, each at the seed's pin, with its tee-shot wind. Stays up for a withdrawn seed (`docs/yardage_book.md`) |
 | `GET /h/<id>/book.json` | The book's rangefinder metadata, uncached. Renders whatever images its holes lack before answering, and answers JSON 503 when a hole's data is not in the store |
-| `POST /h/<id>/patch.ips` | Name, clubs, BGM, the jingles switch, swing, putt and spin, and ROM hashes in; the finished IPS out, with the saved settings in the `golf_download` cookie and, signed in, on the account. Signed in, upserts the entry and finishes with credentials; signed out, finishes as a guest. A withdrawn seed answers JSON 410 before creating an entry or finishing. The page's script intercepts the form submit, fetches this, patches the ROM from IndexedDB and triggers the download |
+| `POST /h/<id>/patch.ips` | Name, clubs, BGM, the jingles switch, swing, putt and spin, and ROM hashes in; the finished IPS out, with the saved settings in the `golf_download` cookie and, signed in, on the account. Signed in, upserts the entry and finishes with credentials; signed out, finishes as a guest, or answers JSON 403 if the page was opened signed in (its `signed_in` field). The IPS's file name is the one the ROM is saved under. A withdrawn seed answers JSON 410 before creating an entry or finishing. The page's script intercepts the form submit, fetches this, patches the ROM from IndexedDB and triggers the download |
 | `GET /s/<52 or 48 chars>` | QR submission, protocol version 2 or 1: decode, verify MAC, record, then 303 to the round's permalink, with `?recorded` for the scan that recorded it. Uncached. A rejection has no round to point at, so it renders here |
 | `GET /r/<id>` | A round's permalink: its scorecard, or 410 and a page of its own once an admin has voided it. An ordinary cacheable page, linked from the seed page, `/me` and a scan |
 | `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout` | Discord sign-in |
@@ -383,7 +387,7 @@ says so, a ROM playtested. Items 1 to 6 build the library; 7 onward build the si
    finishes the stored IPS as a guest. Refusals are JSON reasons the page's script shows.
    `server/static/romstore.js` is the ROM store and string lookup both page scripts share;
    `server/static/download.js` gates the form on the store, fetches the IPS, applies it to
-   the stored US ROM and saves it as `notgr_par<par>_<id>.nes`, a name that marks a
+   the stored US ROM and saves it as `notgr_par<par>_<id>.nes`, led by `GUEST_` for a guest ROM, a name that marks a
    randomizer ROM, tells seeds apart by par and leads back to the seed page (`download_stem`
    in `server/views.py`). `tests/unit/server_app/test_download.py` and `tests/unit/test_server_forms.py` run
    without a ROM; `tests/integration/test_server_download_rom.py` checks the served IPS

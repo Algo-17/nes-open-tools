@@ -113,8 +113,7 @@
     {% else %}
       <article class="download"
                data-state="checking"
-               data-required-roms="{{ download.required_roms | map(attribute='id') | join(' ') }}"
-               data-filename="{{ download.filename }}">
+               data-required-roms="{{ download.required_roms | map(attribute='id') | join(' ') }}">
         <h2>{{ t("seed.download.heading") }}</h2>
         <p>{{ t("seed.download.lead") }}</p>
         {% if not user and sign_in_enabled %}
@@ -130,6 +129,8 @@
 
         {% set state = download.state %}
         <form method="post" action="{{ download.ips_url }}" id="download-form">
+          {# the server refuses the download if this player has been signed out since #}
+          {% if user %}<input type="hidden" name="signed_in" value="1">{% endif %}
           {% set summary_name = summary_value("name", state.player_name) %}
           {% set summary_clubs = summary_value("clubs", download.bag_count) %}
           <details class="download-settings"

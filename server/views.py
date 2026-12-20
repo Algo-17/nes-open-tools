@@ -132,6 +132,8 @@ class HoleView:
 
 #: every downloaded ROM's file name starts with this, so tools can recognize a randomizer ROM
 DOWNLOAD_PREFIX = "notgr"
+#: what a guest ROM's file name starts with
+GUEST_PREFIX = "GUEST"
 
 
 def timestamp(stamp: str) -> Markup:
@@ -224,13 +226,18 @@ def calendar_month(month: date) -> Markup:
     return Markup('<time datetime="{0}">{0}</time>').format(month.strftime("%Y-%m"))
 
 
-def download_stem(row: SeedRow) -> str:
+def download_stem(row: SeedRow, guest: bool = False) -> str:
     """A seed's download file name without its extension, e.g. `notgr_par72_4np03ChsZL`.
+
+    A guest ROM's starts with `GUEST_`, so a player who was signed out without noticing can
+    see the ROM has no QR code. It comes first because an Everdrive's file list cuts long
+    names short from the end.
 
     The prefix marks a randomizer ROM, the par tells seeds apart at a glance, and the id leads
     back to the seed page. It is a file name, not player-facing text: never a strings entry.
     """
-    return f"{DOWNLOAD_PREFIX}_par{row.manifest.course.par}_{row.id}"
+    stem = f"{DOWNLOAD_PREFIX}_par{row.manifest.course.par}_{row.id}"
+    return f"{GUEST_PREFIX}_{stem}" if guest else stem
 
 
 def hosted_download_stem(row: SeedRow, player_name: str, hosted_id: str) -> str:
@@ -250,8 +257,6 @@ class DownloadView:
 
     #: where the form posts, and the finished IPS comes from
     ips_url: str
-    #: the name the patched ROM downloads as
-    filename: str
     #: what the form starts with: saved settings fitted to this seed
     state: DownloadState
     name_max: int
@@ -516,7 +521,6 @@ def seed_view(
     fitted = fit(SavedSettings() if saved is None else saved, rules, abi)
     download = DownloadView(
         ips_url=f"/h/{row.id}/patch.ips",
-        filename=download_stem(row) + ".nes",
         state=fitted.state,
         name_max=NAME_LENGTH,
         club_labels=tuple(club.label for club in RULE_CLUBS),

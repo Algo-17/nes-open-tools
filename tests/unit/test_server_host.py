@@ -264,7 +264,7 @@ def test_the_name_starts_from_the_defaults_and_is_saved(client, hosted):
     claim(client, hosted, "alice")
     page = client.get(f"/host/{hosted}").text
     assert re.search(
-        rf'data-filename="BIG_AL_{hosted}_notgr_par\d+_[0-9A-Za-z]{{10}}\.nes"', page
+        rf"data-filename>BIG_AL_{hosted}_notgr_par\d+_[0-9A-Za-z]{{10}}\.nes<", page
     )
 
 

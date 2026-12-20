@@ -268,7 +268,6 @@ def test_the_seed_page_offers_the_download_form(client):
     ]
     assert 'data-state="checking"' in article
     assert f'data-required-roms="{US_ROM}"' in article
-    assert f'data-filename="notgr_par72_{seed_id}.nes"' in article
     assert f'action="/h/{seed_id}/patch.ips"' in article
     assert re.search(r'name="player_name"\s+value="MARIO"\s+maxlength="10"', article)
     assert article.count('name="clubs"') == 15
@@ -307,6 +306,9 @@ def test_the_seed_page_tells_only_signed_out_players_the_rom_is_a_guest_rom(
     assert "seed.download.guest_notice" in signed_out
     assert f'href="/auth/login?next=/h/{seed_id}"' in signed_out
     assert "seed.download.guest_notice" not in signed_in
+    # what lets the server refuse a download after this page's player is signed out
+    assert 'name="signed_in"' not in signed_out
+    assert 'name="signed_in"' in signed_in
 
 
 def test_the_seed_page_has_no_guest_notice_without_sign_in(unwritten_client):

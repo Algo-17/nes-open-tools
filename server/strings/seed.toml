@@ -295,6 +295,13 @@ Couldn't verify ROM file(s): {roms}
 note = "download request refused because an administrator withdrew this seed; can appear on an older cached copy of the seed page"
 text = "Download failed because this seed has been withdrawn."
 
+[seed.download.status.refused.signed_out]
+note = "download refused, the page was opened signed in but the player has since been signed out; {next} this seed page's path, for the sign-in link to come back to"
+text = """
+Error: Your browser has signed you out of the site, possibly unintentionally.
+<a href="/auth/login?next={next}">Sign in again</a> before downloading.
+"""
+
 [seed.download.status.refused.unavailable]
 note = "download refused, the server can't build ROMs right now; try later"
 text = """

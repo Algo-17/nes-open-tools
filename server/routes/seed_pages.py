@@ -67,6 +67,8 @@ POOL_TOO_SMALL = "pool"
 NEW_POOL_TOO_SMALL = "new_pool"
 #: a seed kept as a permalink but no longer distributed
 SEED_WITHDRAWN = "seed_withdrawn"
+#: a download from a page shown to a signed-in player, whose session has since ended
+SIGNED_OUT = "signed_out"
 
 #: mystery.html shows one notice per value, beside the generate ones above
 NO_FILE = "no_file"
@@ -390,7 +392,13 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
         seed_builder: SeedBuilder = request.app.state.builder
         sample: Sample = request.state.sample
         manifest = row.manifest
-        state = DownloadState.from_form(await request.form())
+        form = await request.form()
+        user = current_user(request)
+        # The page showed no guest notice, so a guest ROM would be a surprise.
+        if user is None and form.get("signed_in"):
+            outcome(request, SIGNED_OUT)
+            return json_refusal(403, SIGNED_OUT)
+        state = DownloadState.from_form(form)
         try:
             check_rom_hashes(state, row.required_roms)
         except FormError as problem:
@@ -410,7 +418,6 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
             raise not_found()
         # Signed in, the download enters the player in the seed and finishes with their
         # credentials; signed out, it finishes a guest ROM and records nothing.
-        user = current_user(request)
         credentials = None
         if user is not None:
             with sample.phase("entry"):
@@ -440,12 +447,11 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
             outcome(request, SEED_WITHDRAWN)
             return json_refusal(410, SEED_WITHDRAWN)
         outcome(request, OK)
+        stem = download_stem(row, guest=user is None)
         response = Response(
             patch,
             media_type="application/octet-stream",
-            headers={
-                "Content-Disposition": f'attachment; filename="{download_stem(row)}.ips"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="{stem}.ips"'},
         )
         saved = to_save(
             options,
