@@ -33,13 +33,22 @@ def download_cookie(response) -> str:
     return header
 
 
+#: the jingles switch, checked
+JINGLES_ON = re.compile(r'name="always_jingles"\s+value="on"\s+role="switch"\s+checked')
+
+
 def saved_in(client: TestClient) -> SavedSettings:
     return SavedSettings.from_cookie(client.cookies.get(DOWNLOAD_COOKIE))
 
 
 def test_a_download_saves_the_settings_in_a_long_lived_cookie(client):
     seed_id = generate_seed(client)
-    extra = {"bgm": ["off"], "swing": "fast", "spin": "back1"}
+    extra = {
+        "bgm": ["off"],
+        "swing": "fast",
+        "spin": "back1",
+        "always_jingles": "on",
+    }
     response = post_download(client, seed_id, name="luigi", extra=extra)
     header = download_cookie(response)
     assert "HttpOnly" in header
@@ -54,6 +63,7 @@ def test_a_download_saves_the_settings_in_a_long_lived_cookie(client):
         swing=SwingSpeed.FAST,
         putt=SwingSpeed.OFF,
         spin=BallSpin.BACK1,
+        always_jingles=True,
     )
 
 
@@ -77,7 +87,7 @@ def test_a_later_seed_page_starts_from_the_saved_settings(client):
         generate_seed(client),
         name="luigi",
         clubs=("1W", "3W", "PW"),
-        extra={"bgm": ["off"], "putt": "medium"},
+        extra={"bgm": ["off"], "putt": "medium", "always_jingles": "on"},
     )
     article = download_article(client.get(f"/h/{generate_seed(client)}").text)
     assert re.search(r'name="player_name"\s+value="LUIGI"', article)
@@ -87,6 +97,7 @@ def test_a_later_seed_page_starts_from_the_saved_settings(client):
         "PW",
     ]
     assert not re.search(r'name="bgm"\s+value="on"\s+role="switch"\s+checked', article)
+    assert JINGLES_ON.search(article)
     assert re.search(r'<option value="medium"\s+selected>', article)
 
 
@@ -194,6 +205,7 @@ def me_form(**changes) -> dict:
         "swing": "medium",
         "putt": "slow",
         "spin": "top1",
+        "always_jingles": "on",
     }
     return data | changes
 
@@ -227,11 +239,13 @@ def test_saving_on_me_stores_the_settings_and_redirects_back(fake_builder):
             swing=SwingSpeed.MEDIUM,
             putt=SwingSpeed.SLOW,
             spin=BallSpin.TOP1,
+            always_jingles=True,
         )
         assert account_settings(test_client) == expected
         assert saved_in(test_client) == expected
         page = test_client.get("/me").text
         assert re.search(r'name="player_name"\s+value="YOSHI"', page)
+        assert JINGLES_ON.search(page)
         assert "/me/download-settings/forget" in page
 
 

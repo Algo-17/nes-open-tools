@@ -8,8 +8,9 @@
 {% macro summary_value(field, value) -%}
   <span data-summary="{{ field }}">{{ value }}</span>
 {%- endmacro %}
-{% macro bgm_summary(on) -%}
-  <span data-summary="bgm"
+{# a switch's value: bgm or always_jingles #}
+{% macro switch_summary(field, on) -%}
+  <span data-summary="{{ field }}"
         data-on="{{ t_plain('seed.download.bgm.on') }}"
         data-off="{{ t_plain('seed.download.bgm.off') }}">{{ controls.bgm_label(on) }}</span>
 {%- endmacro %}
@@ -129,10 +130,13 @@
                    data-over-max="{{ 'true' if download.over_max else 'false' }}"
                    {% if download.open %}open{% endif %}>
             <summary>
-              {% if download.option_defaults %}
-                {{ t("seed.download.summary", name=summary_name, clubs=summary_clubs, bgm=bgm_summary(state.bgm), swing=summary_value("swing", controls.speed_label(state.swing)), putt=summary_value("putt", controls.speed_label(state.putt)), spin=summary_value("spin", controls.spin_label(state.spin))) }}
+              {% set summary_bgm = switch_summary("bgm", state.bgm) %}
+              {% if download.always_jingles %}
+                {{ t("seed.download.summary", name=summary_name, clubs=summary_clubs, bgm=summary_bgm, jingles=switch_summary("always_jingles", state.always_jingles), swing=summary_value("swing", controls.speed_label(state.swing)), putt=summary_value("putt", controls.speed_label(state.putt)), spin=summary_value("spin", controls.spin_label(state.spin))) }}
+              {% elif download.option_defaults %}
+                {{ t("seed.download.summary_no_jingles", name=summary_name, clubs=summary_clubs, bgm=summary_bgm, swing=summary_value("swing", controls.speed_label(state.swing)), putt=summary_value("putt", controls.speed_label(state.putt)), spin=summary_value("spin", controls.spin_label(state.spin))) }}
               {% else %}
-                {{ t("seed.download.summary_no_defaults", name=summary_name, clubs=summary_clubs, bgm=bgm_summary(state.bgm)) }}
+                {{ t("seed.download.summary_no_defaults", name=summary_name, clubs=summary_clubs, bgm=summary_bgm) }}
               {% endif %}
               {% if download.removed %}
                 <mark class="download-removed">{{ t("seed.download.adjusted.removed", clubs=download.removed|join(" ")) }}</mark>

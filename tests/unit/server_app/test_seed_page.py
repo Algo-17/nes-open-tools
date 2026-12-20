@@ -523,3 +523,31 @@ def test_a_named_hole_shows_its_name_alone_and_an_unnamed_one_its_id(client, cur
     assert cells[named].strip().startswith(html.escape(name))
     assert "<code>" not in cells[named]
     assert "<code>nes_us/02</code>" in cells["nes_us/02"]
+
+
+def test_the_summary_is_given_the_jingles_switch_only_where_the_seed_has_one(
+    catalog, curation, tmp_path
+):
+    """With no strings written, the summary's placeholder shows the values it is given."""
+    builder = FakeBuilder(catalog, curation, HoleStore(), tmp_path / "unused.nes")
+    with app_client(strings=UNWRITTEN, builder=builder) as test_client:
+        current = test_client.get(f"/h/{generate_seed(test_client)}").text
+        seed_id = generate_seed(test_client)
+        with app_state(test_client).db.transaction() as conn:
+            conn.execute(
+                "UPDATE seeds SET finish_abi_version = 2,"
+                " manifest = json_set(manifest, '$.finish_abi_version', 2)"
+                " WHERE id = ?",
+                (seed_id,),
+            )
+        abi_two = test_client.get(f"/h/{seed_id}").text
+    assert "always_jingles" in summary_of(current)
+    assert "always_jingles" not in summary_of(abi_two)
+    assert "spin" in summary_of(abi_two)
+    assert 'name="always_jingles"' not in abi_two
+    assert '<select name="spin">' in abi_two
+
+
+def summary_of(page: str) -> str:
+    article = download_article(page)
+    return article[article.index("<summary>") : article.index("</summary>")]
