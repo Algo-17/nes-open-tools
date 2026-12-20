@@ -82,10 +82,10 @@ stored (`docs/yardage_book.md`).
   both in whole yards.
 - **Keys**: Left and Right change hole, G shows the green, Shift+H the help and Shift+S the settings.
 - **The green** replaces the hole in the frame at 2x, with the first pin's flag on the
-  rangefinder and the seed's pin in a book, and an X above its top-left corner goes
-  back to the hole. On the rangefinder's holes, which have several pins each, Left
-  and Right step through the pins while the green shows, as on the rangefinder page,
-  and a line under the green gives the keys; a seed's hole has its one pin, so
+  rangefinder and the seed's pin in a book, and an X above its top-left corner goes back
+  to the hole. On the rangefinder's holes, which have several pins each, Left and Right
+  step through the pins while the green shows, as on the rangefinder page, and a line
+  under the green gives the keys and which pin shows; a seed's hole has its one pin, so
   there they still change the hole.
 
 ## The controls and the settings

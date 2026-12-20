@@ -291,4 +291,4 @@ text = "Shift + S to open settings"
 
 [stream.script.pin]
 note = "plain: under the green of a rangefinder hole with several pins (every rangefinder hole, vanilla or community; a seed's hole has one): Left and Right arrow keys change the pin; receives current, the pin shown, and total, how many"
-text = "Arrow Left and Right to Swap Pin Location"
+text = "Arrow Left and Right to Swap Pin Location ({current}/{total})"

@@ -198,6 +198,7 @@ body {
   display: none;
   margin: 0;
   font-size: calc(12px * var(--stream-scale));
+  line-height: 1.8;
   color: var(--stream-muted);
   text-align: center;
 }
