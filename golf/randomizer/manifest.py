@@ -525,7 +525,7 @@ class Course:
     magic_words: tuple[str, ...]
     #: marks a save as this seed's; a save holding any other magic is rebuilt at boot
     sram_magic: int
-    #: Peach's dress in the putting view, one of `peach_dress.DRESS_COLORS`
+    #: Peach's dress in the putting view and on the interrupt-play prompt, one of `peach_dress.DRESS_COLORS`
     dress_color: int
     #: the brick behind the signpost's banner, one of `signpost_color.SIGNPOST_COLORS`
     signpost_color: int

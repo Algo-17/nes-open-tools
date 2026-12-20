@@ -646,7 +646,7 @@ PATCH_SPECS: dict[str, PatchSpec[Any, Any]] = {
         ),
         PatchSpec(
             "peach_dress",
-            "Recolor Peach's dress in the putting view to a curated NES color",
+            "Recolor Peach's dress, in the putting view and on the interrupt-play prompt, to a curated NES color",
             PeachDressParams,
             lambda ctx, params: peach_dress_patch(params.color),
         ),

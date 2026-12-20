@@ -218,18 +218,18 @@ def test_the_unfinished_build_is_deterministic(
     assert build_unfinished(jp_manifest, catalog, store, vanilla).ips == unfinished.ips
 
 
-def test_build_version_eleven_golden_unfinished_ips_hashes(
+def test_build_version_twelve_golden_unfinished_ips_hashes(
     unfinished, jp_manifest, nes_manifest, catalog, store, vanilla
 ):
-    assert BUILD_VERSION == 11
+    assert BUILD_VERSION == 12
     assert any(str(slot.id) == "jp_france/18" for slot in jp_manifest.course.holes)
     nes = build_unfinished(nes_manifest, catalog, store, vanilla)
     assert {
         "jp_france_18": hashlib.sha256(unfinished.ips).hexdigest(),
         "nes_only": hashlib.sha256(nes.ips).hexdigest(),
     } == {
-        "jp_france_18": "c694bfbba2a8c48aa6d49100a3665d5c9ed58fc89e6bdb7039c383ec84560d1a",
-        "nes_only": "7c17b9f9952388f4f59af4b7f4d450be6ccb0ad1fb45c5c40b3de56c235e29aa",
+        "jp_france_18": "c1163839250d489fb303f936ef6794c7fc9171321b207d9459f5136ce48b8064",
+        "nes_only": "3352553bfa5bb874b743e7d078f8334130121de428739d823b22810def753e51",
     }
 
 
@@ -237,6 +237,11 @@ def test_the_unfinished_rom_has_the_seeds_colors_and_the_sky(unfinished, jp_mani
     course = jp_manifest.course
     for addr, bank, color in (
         (peach_dress.DRESS_COLOR_ADDR, peach_dress.PALETTE_BANK, course.dress_color),
+        (
+            peach_dress.PROMPT_DRESS_COLOR_ADDR,
+            peach_dress.PROMPT_PALETTE_BANK,
+            course.dress_color,
+        ),
         (
             signpost_color.BANNER_COLOR_ADDR,
             signpost_color.PALETTE_BANK,
