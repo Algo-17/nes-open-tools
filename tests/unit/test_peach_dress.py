@@ -62,11 +62,14 @@ class TestColors:
 
 
 class TestPatch:
-    def test_writes_the_dress_entry(self):
-        patch = peach_dress_patch(0x16)
-        assert patch.prg_offset == rom_utils.cpu_to_prg_switched(0x960F, 13)
-        assert patch.original == bytes([0x25])
-        assert patch.patched == bytes([0x16])
+    def test_writes_the_dress_entry_of_both_screens(self):
+        patches = peach_dress_patch(0x16).patches
+        assert [p.prg_offset for p in patches] == [
+            rom_utils.cpu_to_prg_switched(0x960F, 13),
+            rom_utils.cpu_to_prg_switched(0xA327, 12),
+        ]
+        assert {p.original for p in patches} == {bytes([0x25])}
+        assert {p.patched for p in patches} == {bytes([0x16])}
 
     @pytest.mark.parametrize("color", [0x0F, 0x0D, HAIR, SKIN, 0x0A, 0x40])
     def test_rejects_uncurated_colors(self, color):
