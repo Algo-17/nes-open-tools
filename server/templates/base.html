@@ -64,7 +64,10 @@
           </form>
         </li>
       {% elif sign_in_enabled %}
-        <li><a href="/auth/login?next={{ return_path | urlencode }}">{{ t("nav.sign_in") }}</a></li>
+        <li>
+          <a href="/auth/login?next={{ return_path | urlencode }}"
+             role="button">{{ t("nav.sign_in") }}</a>
+        </li>
       {% endif %}
     {% endmacro %}
     <header class="container">

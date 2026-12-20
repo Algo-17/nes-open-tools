@@ -78,7 +78,7 @@ def test_a_download_is_the_finished_build_of_the_stored_seed(client):
     assert ips.apply(vanilla, response.content) == expected.rom
     assert (
         response.headers["content-disposition"]
-        == f'attachment; filename="notgr_par{manifest.course.par}_{seed_id}.ips"'
+        == f'attachment; filename="GUEST_notgr_par{manifest.course.par}_{seed_id}.ips"'
     )
 
 
