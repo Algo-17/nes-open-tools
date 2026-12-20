@@ -8,11 +8,18 @@
 {% macro summary_value(field, value) -%}
   <span data-summary="{{ field }}">{{ value }}</span>
 {%- endmacro %}
-{# a switch's value: bgm or always_jingles #}
-{% macro switch_summary(field, on) -%}
-  <span data-summary="{{ field }}"
+{# the music word, with the jingles marker after it on a seed that has that switch; the
+   marker's text carries its own leading space, so nothing shows while it is off #}
+{% macro bgm_summary(state, always_jingles) -%}
+  <span data-summary="bgm"
         data-on="{{ t_plain('seed.download.bgm.on') }}"
-        data-off="{{ t_plain('seed.download.bgm.off') }}">{{ controls.bgm_label(on) }}</span>
+        data-off="{{ t_plain('seed.download.bgm.off') }}">{{ controls.bgm_label(state.bgm) }}</span>
+  {%- if always_jingles -%}
+    {%- set marker = " " ~ t_plain("seed.download.bgm.jingles") -%}
+    <span data-summary="always_jingles" data-on="{{ marker }}" data-off="">
+      {%- if state.always_jingles %}{{ marker }}{% endif -%}
+    </span>
+  {%- endif -%}
 {%- endmacro %}
 {% block title %}{{ t_plain("seed.page_title", words=seed.magic_words|join(" ")) }}{% endblock %}
 {# the course and never its rounds: scores are a spoiler, and a chat keeps a card long after #}
@@ -130,11 +137,9 @@
                    data-over-max="{{ 'true' if download.over_max else 'false' }}"
                    {% if download.open %}open{% endif %}>
             <summary>
-              {% set summary_bgm = switch_summary("bgm", state.bgm) %}
-              {% if download.always_jingles %}
-                {{ t("seed.download.summary", name=summary_name, clubs=summary_clubs, bgm=summary_bgm, jingles=switch_summary("always_jingles", state.always_jingles), swing=summary_value("swing", controls.speed_label(state.swing)), putt=summary_value("putt", controls.speed_label(state.putt)), spin=summary_value("spin", controls.spin_label(state.spin))) }}
-              {% elif download.option_defaults %}
-                {{ t("seed.download.summary_no_jingles", name=summary_name, clubs=summary_clubs, bgm=summary_bgm, swing=summary_value("swing", controls.speed_label(state.swing)), putt=summary_value("putt", controls.speed_label(state.putt)), spin=summary_value("spin", controls.spin_label(state.spin))) }}
+              {% set summary_bgm = bgm_summary(state, download.always_jingles) %}
+              {% if download.option_defaults %}
+                {{ t("seed.download.summary", name=summary_name, clubs=summary_clubs, bgm=summary_bgm, swing=summary_value("swing", controls.speed_label(state.swing)), putt=summary_value("putt", controls.speed_label(state.putt)), spin=summary_value("spin", controls.spin_label(state.spin))) }}
               {% else %}
                 {{ t("seed.download.summary_no_defaults", name=summary_name, clubs=summary_clubs, bgm=summary_bgm) }}
               {% endif %}

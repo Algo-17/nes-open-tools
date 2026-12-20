@@ -525,13 +525,16 @@ def test_a_named_hole_shows_its_name_alone_and_an_unnamed_one_its_id(client, cur
     assert "<code>nes_us/02</code>" in cells["nes_us/02"]
 
 
-def test_the_summary_is_given_the_jingles_switch_only_where_the_seed_has_one(
+def test_the_summary_marks_the_jingles_only_where_the_seed_has_the_switch(
     catalog, curation, tmp_path
 ):
-    """With no strings written, the summary's placeholder shows the values it is given."""
     builder = FakeBuilder(catalog, curation, HoleStore(), tmp_path / "unused.nes")
-    with app_client(strings=UNWRITTEN, builder=builder) as test_client:
+    with app_client(builder=builder) as test_client:
         current = test_client.get(f"/h/{generate_seed(test_client)}").text
+        post_download(
+            test_client, generate_seed(test_client), extra={"always_jingles": "on"}
+        )
+        chosen = test_client.get(f"/h/{generate_seed(test_client)}").text
         seed_id = generate_seed(test_client)
         with app_state(test_client).db.transaction() as conn:
             conn.execute(
@@ -541,7 +544,13 @@ def test_the_summary_is_given_the_jingles_switch_only_where_the_seed_has_one(
                 (seed_id,),
             )
         abi_two = test_client.get(f"/h/{seed_id}").text
-    assert "always_jingles" in summary_of(current)
+    marker = re.search(
+        r'data-summary="always_jingles"\s+data-on="( [^"]+)"\s+data-off="">([^<]*)<',
+        summary_of(chosen),
+    )
+    assert marker is not None
+    assert marker.group(2) == marker.group(1)
+    assert summary_values(download_article(current))["always_jingles"] == [""]
     assert "always_jingles" not in summary_of(abi_two)
     assert "spin" in summary_of(abi_two)
     assert 'name="always_jingles"' not in abi_two
