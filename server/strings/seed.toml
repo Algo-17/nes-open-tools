@@ -131,8 +131,12 @@ note = "legend over the new-save option controls: music, and on newer seeds swin
 text = "Player Options"
 
 [seed.download.bgm_label]
-note = "label beside the music switch; on plays course music; what a new save starts with"
+note = "label beside the music switch; on plays all the music, off none of it (on older seeds off mutes only the course theme); what a new save starts with, the game's OPTIONS screen can still change it"
 text = "Course Background Music"
+
+[seed.download.always_jingles_label]
+note = "label beside the switch under seed.download.bgm_label; newer seeds only; on keeps the short one-off tunes (club house walk-out, hole results) while music is off in the game; off means silence"
+text = "Always play jingles"
 
 [seed.download.swing_label]
 note = "label over the swing speed default select; the speed each full shot starts at"

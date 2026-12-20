@@ -36,6 +36,7 @@ from .forms import (
     DownloadState,
     SavedSettings,
     fit,
+    writes_always_jingles,
     writes_option_defaults,
 )
 from .rounds import Round, VoidedRound
@@ -267,6 +268,8 @@ class DownloadView:
     over_max: bool
     #: whether this seed's ROM can take swing, putt and spin defaults (finish ABI 2 on)
     option_defaults: bool
+    #: whether this seed's ROM can keep the jingles with BGM off (finish ABI 3 on)
+    always_jingles: bool
 
     @property
     def open(self) -> bool:
@@ -526,6 +529,7 @@ def seed_view(
         ),
         over_max=fitted.over_max,
         option_defaults=writes_option_defaults(abi),
+        always_jingles=writes_always_jingles(abi),
     )
     return SeedView(
         id=row.id,

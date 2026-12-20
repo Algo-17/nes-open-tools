@@ -268,6 +268,14 @@ def test_a_download_carries_the_four_options(client, fake_builder):
     )
 
 
+def test_a_download_carries_the_jingles_switch(client, fake_builder):
+    seed_id = generate_seed(client)
+    post_download(client, seed_id, extra={"always_jingles": "on"})
+    assert fake_builder.finished[2].always_jingles is True
+    post_download(client, seed_id)
+    assert fake_builder.finished[2].always_jingles is False
+
+
 def test_a_download_with_the_music_switch_on_keeps_music(client, fake_builder):
     seed_id = generate_seed(client)
     post_download(client, seed_id, extra={"bgm": ["off", "on"]})

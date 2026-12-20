@@ -72,6 +72,7 @@ def test_the_downloaded_rom_is_the_finished_rom(
             page.fill("#download-name", "yoshi")
             page.uncheck('input[name="clubs"][value="2W"]')
             page.uncheck('input[name="bgm"][value="on"]')
+            page.check('input[name="always_jingles"]')
             page.select_option('select[name="swing"]', "fast")
             page.select_option('select[name="spin"]', "back1")
             summary = {
@@ -113,6 +114,7 @@ def test_the_downloaded_rom_is_the_finished_rom(
                 "name": page.input_value("#download-name"),
                 "2W": page.is_checked('input[name="clubs"][value="2W"]'),
                 "bgm": page.is_checked('input[name="bgm"][value="on"]'),
+                "always_jingles": page.is_checked('input[name="always_jingles"]'),
                 "swing": page.input_value('select[name="swing"]'),
                 "putt": page.input_value('select[name="putt"]'),
                 "spin": page.input_value('select[name="spin"]'),
@@ -136,6 +138,7 @@ def test_the_downloaded_rom_is_the_finished_rom(
         "name": "YOSHI",
         "2W": False,
         "bgm": False,
+        "always_jingles": True,
         "swing": "fast",
         "putt": "off",
         "spin": "back1",
@@ -148,6 +151,7 @@ def test_the_downloaded_rom_is_the_finished_rom(
         bgm=False,
         swing=SwingSpeed.FAST,
         spin=BallSpin.BACK1,
+        always_jingles=True,
     )
     expected = finish(
         manifest, US_ROM_PATH.read_bytes(), row["unfinished_ips"], options

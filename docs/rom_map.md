@@ -173,6 +173,7 @@ Byte-level layout of the course data banks: the `nes-open-golf-rom-layout` skill
 | Engine | 14 | `$8000` `AudioEngineMain`; requests `MusicRequest` (`$F4`), `SfxRequest` (`$F0`) | `music_format.md` |
 | Music sequencer and data | 14 | `$8899` `MusicSequencerTick`, `MusicPatternHeaderTable` (`$8F2E`), `MusicStreamData` (`$913E`) | `music_format.md`, `composing.md` |
 | Sound effects | 14 | `$8578` `UpdateSfxSlot2`, `$8784` `UpdateSfxSlot3` | |
+| BGM off | 14, 11 | `$8044`, the one call to the sequencer; OPTIONS writes `BGMOnFlag` at bank 11 `$8BCE` | `music_format.md` |
 | DPCM samples | 15 | `DmcDrum2Data` (`$C000`), `DmcDrumData`, `DmcUnknownData` (to `$CA3F`) | `music_format.md` |
 
 ## Save RAM

@@ -19,8 +19,8 @@ With the hole list trimmed to one of its 18 slots:
 {
   "schema": 8,
   "generator_version": 6,
-  "build_version": 11,
-  "finish_abi_version": 2,
+  "build_version": 13,
+  "finish_abi_version": 3,
   "catalog_version": 1,
   "curation_stamp": "f640f8d1…",
   "request": {"constraints": [{"rule": "natural_par"}, {"rule": "expert_cap", "per_nine": 1}],
@@ -120,7 +120,8 @@ strictly, and a stored seed's is read tolerantly (**Reading stored manifests**, 
 | 8 | 9 | 2 | `settings`' `sources` may name `community`, and its `include` names only `derived`: community holes are a source beside the two ROMs (ADR 0044). The unfinished buildchain is unchanged. |
 | 8 | 10 | 2 | The unfinished stack adds `peach_eyes`, which gives Peach's irises a color of their own (`$21`, the same in every seed) in place of her hair's in the putting view (`docs/putting_view.md`). A ball coming to rest on a green already in view flashes the flag pink for one frame. |
 | 8 | 11 | 2 | `peach_eyes` hides the flag before it changes the flag's palette, which removes the pink flash. |
-| 8 | 12 | 2 | `peach_dress` also colors her dress on the interrupt-play prompt (Start during a shot), which was pink in every seed. This is the current schema and unfinished buildchain. |
+| 8 | 12 | 2 | `peach_dress` also colors her dress on the interrupt-play prompt (Start during a shot), which was pink in every seed. |
+| 8 | 13 | 3 | The unfinished stack adds `bgm_off`, which makes BGM off silence all the music instead of the course theme alone, and which holds the byte the finisher changes to keep the jingles (ADR 0051, `docs/music_format.md`, **BGM off**). This is the current schema and unfinished buildchain. |
 
 Every stored seed of these schemas is read as described below, and finishes through the
 ABI its row names. None is rebuilt.
@@ -519,7 +520,7 @@ golf-randomize show demo.json
   stage, which is what the site stores. `--credentials` finishes signed in with a
   `golf-qr-credentials` file.
 - Finishing takes the new-save defaults from `--name` (default `MARIO`), `--clubs` (default
-  the vanilla bag) and `--no-bgm`, and refuses a bag the manifest's club rules forbid.
+  the vanilla bag), `--no-bgm` and `--always-jingles`, and refuses a bag the manifest's club rules forbid.
 - `-o` writes the ROM (default the manifest's path with `.nes`, unless `--ips` is given);
   `--ips` writes the IPS from the vanilla ROM to the stage built.
 - `--catalog`, `--curation` and `--holes` point at a catalog index, curation file or hole

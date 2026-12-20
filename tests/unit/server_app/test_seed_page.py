@@ -420,6 +420,9 @@ def test_the_download_settings_start_collapsed_under_a_summary(client):
     assert '<mark class="download-over-max">' in article
     assert '<input type="hidden" name="bgm" value="off">' in article
     assert re.search(r'name="bgm"\s+value="on"\s+role="switch"\s+checked', article)
+    jingles = re.search(r'<input[^>]*name="always_jingles"[^>]*>', article)
+    assert jingles is not None
+    assert "checked" not in jingles.group()
     for field, count in (("swing", 4), ("putt", 4), ("spin", 6)):
         start = article.index(f'<select name="{field}">')
         select = article[start : article.index("</select>", start)]
@@ -454,13 +457,20 @@ def test_an_abi_one_seed_offers_bgm_but_no_swing_putt_or_spin(
         article = download_article(test_client.get(f"/h/{seed_id}").text)
         assert set(summary_values(article)) == {"name", "clubs", "bgm"}
         assert 'name="bgm"' in article
-        for field in ("swing", "putt", "spin"):
+        for field in ("swing", "putt", "spin", "always_jingles"):
             assert f'name="{field}"' not in article
 
         assert post_download(test_client, seed_id).status_code == 200
         response = post_download(test_client, seed_id, extra={"spin": "back1"})
         assert response.status_code == 400
         assert response.json() == {"error": "invalid", "values": {"field": "spin"}}
+        jingles = {"always_jingles": "on"}
+        response = post_download(test_client, seed_id, extra=jingles)
+        assert response.status_code == 400
+        assert response.json() == {
+            "error": "invalid",
+            "values": {"field": "always_jingles"},
+        }
 
 
 def test_the_hole_table_marks_its_source_column_and_a_community_holes_author(client):

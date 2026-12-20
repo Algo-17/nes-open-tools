@@ -214,7 +214,6 @@ def test_finish_abi_two_contract_is_stable_without_rom_or_course_data():
     steps = finishing_steps(
         all_options, 0x5247, None, abi=2, stroke_indexes=STROKE_INDEXES
     )
-    assert FINISH_ABI_VERSION == 2
     assert {
         **qr_contract(),
         "sram": consumed(steps),
@@ -243,7 +242,47 @@ def test_finish_abi_two_contract_is_stable_without_rom_or_course_data():
     }
 
 
+def test_finish_abi_three_contract_is_stable_without_rom_or_course_data():
+    """ABI 3 is ABI 2 and the byte that lets the jingles through with BGM off."""
+    everything = {
+        "bgm": False,
+        "swing": SwingSpeed.FAST,
+        "putt": SwingSpeed.SLOW,
+        "spin": BallSpin.BACK2,
+    }
+    abi_two = finishing_steps(options(**everything), 0x5247, None, abi=2)
+    steps = finishing_steps(
+        options(**everything, always_jingles=True), 0x5247, None, abi=3
+    )
+    assert FINISH_ABI_VERSION == 3
+    assert consumed(steps) == (
+        *consumed(abi_two),
+        ("always_jingles_first_track", 0x38E5F, b"\xff", 1),
+    )
+    (jingles,) = [step for step in steps if step.name == "always_jingles"]
+    assert isinstance(jingles, CompositePatch)
+    assert [patch.patched for patch in jingles.patches] == [b"\x10"]
+    assert [
+        (patch.prg_offset, patch.patched)
+        for required in jingles.requires
+        if isinstance(required, CompositePatch)
+        for patch in required.patches
+    ] == [
+        (
+            0x38E44,
+            bytes.fromhex("ad986fd013a5f4f00f300dcd5f8eb008a5f9f002a98085f44c9988"),
+        ),
+        (0x38044, bytes.fromhex("20448e")),
+    ]
+
+
 @pytest.mark.parametrize("abi", [1, 2])
+def test_an_older_abi_refuses_always_jingles(abi):
+    with pytest.raises(BuildError, match="always_jingles"):
+        finishing_steps(options(always_jingles=True), 0x5247, None, abi=abi)
+
+
+@pytest.mark.parametrize("abi", [1, 2, 3])
 @pytest.mark.parametrize("credentials", [None, "signed in"])
 def test_finishing_writes_stroke_indexes_only_when_given(abi, credentials):
     creds = None if credentials is None else credentials_for(1, 1, KEYS)
@@ -297,6 +336,7 @@ class TestPlayerOptions:
             (dict(player_name=""), "1-10 characters"),
             (dict(player_name="ABCDEFGHIJK"), "1-10 characters"),
             (dict(bgm="on"), "bgm"),
+            (dict(always_jingles="on"), "always_jingles"),
             (dict(swing=3), "swing must be a SwingSpeed"),
             (dict(putt=True), "putt must be a SwingSpeed"),
             (dict(spin=5), "spin must be a BallSpin"),

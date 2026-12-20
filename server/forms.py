@@ -327,13 +327,19 @@ def writes_option_defaults(abi: int) -> bool:
     return abi >= 2
 
 
+def writes_always_jingles(abi: int) -> bool:
+    """Whether a seed of this finish ABI can keep the jingles with BGM off."""
+    return abi >= 3
+
+
 @dataclass
 class DownloadState:
     """The seed page's download form: the player's choices and the ROM hashes the script adds.
 
     Swing, putt and spin are named as in `SPEED_CHOICES` and `SPIN_CHOICES`. The form sends
     BGM as a hidden `off` followed by a checkbox's `on`, so a submission with no `bgm`
-    field at all, from a page that predates it, keeps the music on.
+    field at all, from a page that predates it, keeps the music on. `always_jingles` is a
+    plain checkbox: no field is off.
     """
 
     player_name: str
@@ -344,6 +350,7 @@ class DownloadState:
     swing: str = OFF
     putt: str = OFF
     spin: str = OFF
+    always_jingles: bool = False
 
     @classmethod
     def default(
@@ -375,6 +382,7 @@ class DownloadState:
             swing=choice("swing"),
             putt=choice("putt"),
             spin=choice("spin"),
+            always_jingles="on" in form.getlist("always_jingles"),
         )
 
     def to_pairs(self) -> list[tuple[str, str]]:
@@ -385,6 +393,8 @@ class DownloadState:
         if self.bgm:
             pairs.append(("bgm", "on"))
         pairs += [("swing", self.swing), ("putt", self.putt), ("spin", self.spin)]
+        if self.always_jingles:
+            pairs.append(("always_jingles", "on"))
         pairs += [
             (ROM_HASH_PREFIX + rom_id, sha1) for rom_id, sha1 in self.rom_hashes.items()
         ]
@@ -407,6 +417,7 @@ class SavedSettings:
     swing: SwingSpeed = SwingSpeed.OFF
     putt: SwingSpeed = SwingSpeed.OFF
     spin: BallSpin = BallSpin.OFF
+    always_jingles: bool = False
 
     #: the record's version; a new setting is a new optional field, not a new version
     VERSION = 1
@@ -424,6 +435,7 @@ class SavedSettings:
             swing=_saved_choice(data.get("swing"), SwingSpeed, vanilla.swing),
             putt=_saved_choice(data.get("putt"), SwingSpeed, vanilla.putt),
             spin=_saved_choice(data.get("spin"), BallSpin, vanilla.spin),
+            always_jingles=data.get("always_jingles") is True,
         )
 
     @classmethod
@@ -463,6 +475,7 @@ class SavedSettings:
             "swing": self.swing.name.lower(),
             "putt": self.putt.name.lower(),
             "spin": self.spin.name.lower(),
+            "always_jingles": self.always_jingles,
         }
 
 
@@ -509,7 +522,8 @@ def fit(saved: SavedSettings, rules: ClubRules, abi: int) -> FittedDownload:
 
     A required bag replaces the saved bag. Banned clubs are removed and their slots left
     empty. A bag over the max is left for the player to trim, flagged. A seed whose ABI
-    cannot write swing, putt and spin starts them off.
+    cannot write swing, putt and spin starts them off, and one whose ABI cannot keep the
+    jingles with BGM off starts that off.
     """
     if rules.required_bag is not None:
         bag = rules.required_bag
@@ -525,6 +539,7 @@ def fit(saved: SavedSettings, rules: ClubRules, abi: int) -> FittedDownload:
         swing=saved.swing.name.lower() if options else OFF,
         putt=saved.putt.name.lower() if options else OFF,
         spin=saved.spin.name.lower() if options else OFF,
+        always_jingles=saved.always_jingles and writes_always_jingles(abi),
     )
     return FittedDownload(
         state=state,
@@ -539,7 +554,8 @@ def to_save(
     """What a download saves: each setting the seed did not force, the rest kept from `previous`.
 
     Name and BGM are always saved. The bag is saved only from a seed with the default club
-    rules. Swing, putt and spin are saved only from a seed whose ABI can write them.
+    rules. Swing, putt, spin and the jingles are saved only from a seed whose ABI can write
+    them.
     """
     options_written = writes_option_defaults(abi)
     return SavedSettings(
@@ -549,6 +565,9 @@ def to_save(
         swing=options.swing if options_written else previous.swing,
         putt=options.putt if options_written else previous.putt,
         spin=options.spin if options_written else previous.spin,
+        always_jingles=options.always_jingles
+        if writes_always_jingles(abi)
+        else previous.always_jingles,
     )
 
 
@@ -581,7 +600,8 @@ def player_options_from_state(
     """The options a download asks for under the seed's club rules. Raises FormError for anything they forbid.
 
     A seed with a required bag ignores the submitted clubs and uses its bag. A seed whose
-    ABI cannot write swing, putt and spin, whose form leaves them out, takes only off.
+    ABI cannot write swing, putt and spin, or keep the jingles with BGM off, has a form
+    that leaves them out, and takes only off.
     """
     name = state.player_name.upper()
     bad = "".join(sorted(set(name) - set(NAME_CHARS)))
@@ -610,6 +630,8 @@ def player_options_from_state(
     ):
         if value not in choices or (value != OFF and not writes_option_defaults(abi)):
             raise FormError(INVALID, field=field_name)
+    if state.always_jingles and not writes_always_jingles(abi):
+        raise FormError(INVALID, field="always_jingles")
 
     try:
         return PlayerOptions(
@@ -619,6 +641,7 @@ def player_options_from_state(
             swing=SwingSpeed[state.swing.upper()],
             putt=SwingSpeed[state.putt.upper()],
             spin=BallSpin[state.spin.upper()],
+            always_jingles=state.always_jingles,
         )
     except (
         BuildError

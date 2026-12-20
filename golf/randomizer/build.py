@@ -10,12 +10,14 @@ The two-stage build: a manifest into an unfinished ROM, and an unfinished ROM in
   its brick, the seed's color for Peach's dress, an iris color for her eyes, the seed's color for the club house roof
   in the walk-out scene, Mario Open's sky over the course name
   on the course intro scene (ADR 0019), the magic words on the menus and scorecard, and
-  the new-save options routine with its table at the vanilla values. A seed with club rules leaves CHOOSE CLUBS out of the club house, so the bag
+  the new-save options routine with its table at the vanilla values, and BGM off silencing
+  all the music. A seed with club rules leaves CHOOSE CLUBS out of the club house, so the bag
   the finisher writes is the bag the save keeps. Everything it reads is
   the manifest's `course`, the catalog and the hole store. The site stores the result as an
   IPS against the vanilla ROM.
 - **Finished**, per download: the player's new-save defaults under the seed's SRAM magic
-  (name, clubs, and under finish ABI 2 the BGM, swing, putt and spin table), the seed's
+  (name, clubs, and from finish ABI 2 the BGM, swing, putt and spin table), under finish
+  ABI 3 whether the jingles play with BGM off, the seed's
   rated stroke indexes when the site has them (ADR 0036), then either
   `qr_credentials` (signed in) or `qr_disable` (guest). It runs as a second
   `PatchStack` on the unfinished ROM, since both QR finishing patches rewrite bytes
@@ -70,6 +72,7 @@ from golf.core.patches import (
     sram_defaults_patch,
     wind_anchors_patch,
 )
+from golf.core.patches.bgm_off import ALWAYS_JINGLES_PATCH, BGM_OFF_PATCH
 from golf.core.patches.course_intro_sky import MARIO_OPEN_SKY_IMAGE, read_sky_image
 from golf.core.patches.extended_sram_defaults import (
     EXTENDED_SRAM_DEFAULTS_PATCH,
@@ -102,9 +105,9 @@ SIGNPOST_ART = (
 MAX_SEED_ID = (1 << (8 * payload.SEED_ID_LEN)) - 1
 MAX_PLAYER_ID = (1 << (8 * payload.PLAYER_ID_LEN)) - 1
 #: the unfinished-ROM recipe this release implements
-BUILD_VERSION = 12
+BUILD_VERSION = 13
 #: the interface current unfinished ROMs expose to the per-download finisher
-FINISH_ABI_VERSION = 2
+FINISH_ABI_VERSION = 3
 
 
 class BuildError(ValueError):
@@ -119,8 +122,9 @@ class PlayerOptions:
     """What a player chooses at download time. The putter is added to the bag if missing.
 
     `swing`, `putt` and `spin` are the new-save defaults for the swing speed, putt speed
-    and ball spin; off leaves each as the player last chose it. Only finish ABI 2 can
-    write them.
+    and ball spin; off leaves each as the player last chose it. Finish ABI 1 cannot write
+    them. `bgm` is where a new save starts, and `always_jingles` whether the jingles play
+    while BGM is off in the game, however it came to be off; only finish ABI 3 can write it.
     """
 
     player_name: str
@@ -129,6 +133,7 @@ class PlayerOptions:
     swing: SwingSpeed = SwingSpeed.OFF
     putt: SwingSpeed = SwingSpeed.OFF
     spin: BallSpin = BallSpin.OFF
+    always_jingles: bool = False
 
     def __post_init__(self):
         clubs = frozenset(self.clubs) | {Club.PT}
@@ -140,6 +145,8 @@ class PlayerOptions:
             raise BuildError(str(problem)) from None
         if not isinstance(self.bgm, bool):
             raise BuildError("bgm must be true or false")
+        if not isinstance(self.always_jingles, bool):
+            raise BuildError("always_jingles must be true or false")
         for name, kind in (
             ("swing", SwingSpeed),
             ("putt", SwingSpeed),
@@ -298,6 +305,7 @@ def unfinished_steps(
             list(course.magic_words), choose_clubs=course.clubs == ClubRules()
         ),
         EXTENDED_SRAM_DEFAULTS_PATCH,
+        BGM_OFF_PATCH,
     ]
     return steps
 
@@ -363,10 +371,14 @@ def finishing_steps(
     or the QR screen disabled for a guest.
 
     Under ABI 1 `sram_defaults` writes the BGM option with its fill-loop edit, and swing,
-    putt and spin stay off. Under ABI 2 the new-save options table holds all four. Both
-    ABIs leave the holes' own handicaps in the handicap table, which `stroke_indexes`
+    putt and spin stay off. From ABI 2 the new-save options table holds all four. ABI 3
+    also takes `always_jingles`, which is a step only when chosen. Every ABI leaves the holes' own handicaps in the handicap table, which `stroke_indexes`
     replaces; None leaves them.
     """
+    if options.always_jingles and abi < 3:
+        raise BuildError(
+            "this seed's ROM cannot keep the jingles with BGM off; leave always_jingles off"
+        )
     if abi == 1:
         if options.has_option_defaults:
             raise BuildError(
@@ -377,7 +389,7 @@ def finishing_steps(
                 options.player_name, sorted(options.clubs), options.bgm, sram_magic
             ),
         ]
-    elif abi == 2:
+    elif abi in (2, 3):
         steps = [
             sram_defaults_patch(
                 options.player_name,
@@ -391,6 +403,8 @@ def finishing_steps(
         ]
     else:
         raise BuildError(f"this release cannot finish artifact ABI {abi}")
+    if options.always_jingles:
+        steps.append(ALWAYS_JINGLES_PATCH)
     if stroke_indexes is not None:
         try:
             steps.append(StrokeIndexesPatch(stroke_indexes))
@@ -460,7 +474,21 @@ def _finish_abi_2(
     )
 
 
-_FINISHERS = {1: _finish_abi_1, 2: _finish_abi_2}
+def _finish_abi_3(
+    manifest: Manifest | StoredManifest,
+    vanilla: bytes,
+    unfinished_ips: bytes,
+    options: PlayerOptions,
+    credentials: QrCredentials | None = None,
+    stroke_indexes: Sequence[int] | None = None,
+) -> FinishedBuild:
+    """As ABI 2, and the jingles kept with BGM off when chosen."""
+    return _finish_through(
+        3, manifest, vanilla, unfinished_ips, options, credentials, stroke_indexes
+    )
+
+
+_FINISHERS = {1: _finish_abi_1, 2: _finish_abi_2, 3: _finish_abi_3}
 
 
 def finish(
