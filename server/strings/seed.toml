@@ -82,7 +82,7 @@ note = "plain: link after seed.download.guest_notice; signs in with Discord and 
 text = "Sign in here"
 
 [seed.download.summary]
-note = "summary line of the collapsed download settings, click to open them; what the ROM will be patched with: {name} player name, {clubs} bag size with the putter, {bgm} seed.download.bgm.* word, {swing} and {putt} seed.download.speed.* words, {spin} a seed.download.spin.* word; starts from the player's saved settings"
+note = "summary line of the collapsed download settings, click to open them; what the ROM will be patched with: {name} player name, {clubs} bag size with the putter, {bgm} seed.download.bgm.on or .off, then seed.download.bgm.jingles when that switch is on, {swing} and {putt} seed.download.speed.* words, {spin} a seed.download.spin.* word; starts from the player's saved settings"
 text = """
 Name: {name}, {clubs} clubs, BGM: {bgm}, Swing: {swing}, Putt: {putt}, Spin: {spin}
 """
@@ -131,8 +131,12 @@ note = "legend over the new-save option controls: music, and on newer seeds swin
 text = "Player Options"
 
 [seed.download.bgm_label]
-note = "label beside the music switch; on plays course music; what a new save starts with"
-text = "Course Background Music"
+note = "label beside the music switch; on plays all the music, off none of it (on older seeds off mutes only the course theme); what a new save starts with, the game's OPTIONS screen can still change it"
+text = "Background Music"
+
+[seed.download.always_jingles_label]
+note = "label beside the switch under seed.download.bgm_label; newer seeds only; on keeps the short one-off tunes (club house walk-out, hole results) while music is off in the game; off means silence"
+text = "Always play jingles"
 
 [seed.download.swing_label]
 note = "label over the swing speed default select; the speed each full shot starts at"
@@ -160,6 +164,10 @@ text = "On"
 [seed.download.bgm.off]
 note = "plain: music off, as a value in seed.download.summary"
 text = "Off"
+
+[seed.download.bgm.jingles]
+note = "plain: follows seed.download.bgm.on or .off and a space in the summary, only when the always play jingles switch is on"
+text = "(Always play jingles)"
 
 [seed.download.speed.off]
 note = "plain: select option and summary value; no default, each shot keeps the speed last chosen; the game's own behavior"

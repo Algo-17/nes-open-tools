@@ -28,6 +28,7 @@ from golf.formats.hole_data import HoleData
 from golf.qr.port import layout as qr_layout
 
 from .base import ROMPatch
+from .bgm_off import ALWAYS_JINGLES_PATCH, BGM_OFF_PATCH
 from .clubhouse_roof import clubhouse_roof_patch
 from .composite import CompositePatch
 from .course import CoursePatch
@@ -629,6 +630,18 @@ PATCH_SPECS: dict[str, PatchSpec[Any, Any]] = {
             "Install the SRAM defaults routine and table for BGM, swing, putt and spin; needs menu_trim",
             NoParams,
             _fixed(EXTENDED_SRAM_DEFAULTS_PATCH),
+        ),
+        PatchSpec(
+            "bgm_off",
+            "Make BGM off silence all the music, not the course theme alone (docs/music_format.md)",
+            NoParams,
+            _fixed(BGM_OFF_PATCH),
+        ),
+        PatchSpec(
+            "always_jingles",
+            "Keep the walk-out, match play and hole result jingles with BGM off; needs bgm_off",
+            NoParams,
+            _fixed(ALWAYS_JINGLES_PATCH),
         ),
         PatchSpec(
             "green_slope_physics",

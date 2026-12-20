@@ -229,7 +229,6 @@ function setupSummary(form) {
   if (!settings) return;
   const name = form.querySelector("#download-name");
   const clubs = [...form.querySelectorAll('input[name="clubs"]:not([disabled])')];
-  const bgm = form.querySelector('input[name="bgm"][type="checkbox"]');
   const max = Number(settings.dataset.clubsMax);
   const show = (field, text) => {
     for (const value of settings.querySelectorAll(`[data-summary="${field}"]`)) {
@@ -245,9 +244,12 @@ function setupSummary(form) {
       show("clubs", count);
       settings.dataset.overMax = String(count > max);
     }
-    const music = settings.querySelector('[data-summary="bgm"]');
-    if (music && bgm)
-      music.textContent = bgm.checked ? music.dataset.on : music.dataset.off;
+    for (const field of ["bgm", "always_jingles"]) {
+      const box = form.querySelector(`input[name="${field}"][type="checkbox"]`);
+      const value = settings.querySelector(`[data-summary="${field}"]`);
+      if (box && value)
+        value.textContent = box.checked ? value.dataset.on : value.dataset.off;
+    }
     for (const field of ["swing", "putt", "spin"]) {
       const select = form.querySelector(`select[name="${field}"]`);
       if (select) show(field, select.selectedOptions[0].textContent.trim());

@@ -104,12 +104,14 @@ stored artifact**. It is not a promise that two releases produce byte-identical 
 ROMs. Compatible refactors, validation improvements and behavior fixes may change the
 finisher without changing its ABI.
 
-The current ABI, 2, covers:
+The current ABI, 3, covers:
 
 - the vanilla SRAM-default locations and bytes that `sram_defaults` replaces, apart from
   the BGM loop edit;
 - the new-save options table `extended_sram_defaults` installs at bank 9 `$B531`: four bytes,
   BGM, swing, putt and spin, at the vanilla `$FF $FF $FF $FF`;
+- `BgmOffFirstTrack` at bank 14 `$8E5F`, the lowest music ID that plays while BGM is off,
+  which `bgm_off` installs at `$FF` (none) and `always_jingles` makes `$10`;
 - the QR seed ID, player ID and MAC key placeholder locations, sizes, fill and encoding;
 - the installed QR patch identity that `qr_credentials` requires;
 - the splice `qr_disable` restores for a guest ROM;
@@ -117,7 +119,10 @@ The current ABI, 2, covers:
   18, which `stroke_indexes` replaces with a rated seed's; and
 - the QR payload protocol consumed by the submission server.
 
-ABI 1, which every artifact built before build version 4 exposes, is the same without the
+ABI 2, which build versions 4 to 12 expose, is the same without `bgm_off`: BGM off there
+mutes the course theme alone, and its finisher refuses `always_jingles`.
+
+ABI 1, which every artifact built before build version 4 exposes, is as ABI 2 without the
 options table: its finisher writes BGM with `sram_defaults`' loop edit and cannot write
 swing, putt or spin defaults.
 
@@ -126,7 +131,7 @@ build leaves each hole's own handicap there, so the bytes differ from seed to se
 `stroke_indexes` checks only that each is 1 to 18. That is enough, because the other
 finishing steps already refuse a ROM that is not an unfinished image, and overwriting
 stroke indexes does no harm. Finishing started writing them without an ABI bump: every
-artifact of either ABI has left bytes of that form there since 1.0, so the interface did
+artifact of every ABI has left bytes of that form there since 1.0, so the interface did
 not change, and the finisher only uses more of it.
 
 Moving or resizing a placeholder, changing a credential's representation, changing the
@@ -258,6 +263,8 @@ three requirements and the `course` step.
 | `music_import` | `dump`, `track` (optional; one dump music ID, imported as `$03` and made every course's theme), `transpose_adjust` (default from the dump) | |
 | `sram_defaults` | `player_name` (A-Z, `.` and space, at most 10), `clubs` (up to 14 of `1W`-`4W`, `1I`-`9I`, `PW`, `SW`, `PT`; the putter is added), `bgm` (default true), `sram_magic` (default `0x3553`, "5S"; neither byte `$00` or `$FF`). To use the extended table, supply all three of `swing` and `putt` (`off`, `slow`, `medium`, `fast`) and `spin` (`off`, `top2`, `top1`, `normal`, `back1`, `back2`). Without them, BGM off uses the vanilla loop edit and cannot follow `extended_sram_defaults`. Only a save being initialized gets these values | `extended_sram_defaults` when swing, putt and spin are supplied |
 | `extended_sram_defaults` | none; installs the SRAM defaults routine and table at vanilla values in PLAYER STATS' code space | `menu_trim` |
+| `bgm_off` | none; turning BGM off silences all the music, not the course theme alone (`docs/music_format.md`, **BGM off**) | |
+| `always_jingles` | none; with BGM off, still plays music `$10` and up, the tracks that play once | `bgm_off` |
 | `peach_dress` | `color` (one of the curated NES colors in `DRESS_COLOR_FAMILIES`, `golf/core/patches/peach_dress.py`); recolors Peach's dress in the putting view and on the interrupt-play prompt (Start during a shot) | |
 | `peach_eyes` | `color` (default `0x21`; any NES color but the spare blacks `canonical_nes` folds onto `$0F`, her skin `$36` and hair `$28`); gives Peach's irises their own color in the putting view, on sprite palette 2, which a hook loads with skin and the iris only while putting, so the flag keeps its red (`golf/core/patches/peach_eyes.py`) | |
 | `course_intro_sky` | `image` (a 256-pixel-wide image whose top 64 rows are the sky, in the three colors of background palette 0; default Mario Open's, `golf/core/patches/data/course_intro_sky.png`); draws that sky over the course name on the course intro scene (`docs/course_intro_scene.md`, **The sky patch**) | |
@@ -275,8 +282,8 @@ where it expects vanilla ones.
 
 `qr_credentials` and `qr_disable` rewrite bytes `scorecard_qr` wrote, and
 `sram_defaults` with extended options rewrites table bytes `extended_sram_defaults`
-wrote. They are finishing patches: build the unfinished ROM with
-`scorecard_qr` and `extended_sram_defaults`, then run a second stack with `base_sha1=None`
+wrote, and `always_jingles` a byte `bgm_off` wrote. They are finishing patches: build the unfinished ROM with
+`scorecard_qr`, `extended_sram_defaults` and `bgm_off`, then run a second stack with `base_sha1=None`
 (`--any-base`) on that ROM. See the two-stage build in `randomizer_devplan.md`.
 
 ```bash
