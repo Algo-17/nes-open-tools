@@ -122,7 +122,7 @@ def launch(shot: ShotInput, terrain: Terrain, tables: PhysicsTables) -> Ball:
     loft = (tables.club_loft[shot.club] + hi_lo) & MASK8
     climb_hi, climb_lo = mul8(tables.trig[loft], power)
     ball.vz = climb_hi << 16 | climb_lo << 8
-    speed_hi, speed_lo = mul8(tables.cos_unmasked(loft), power)
+    speed_hi, speed_lo = mul8(tables.cos(loft), power)
     ground_speed = speed_hi << 8 | speed_lo
 
     ball.vx, ball.vy = _ground_velocity(aim, ground_speed, tables)

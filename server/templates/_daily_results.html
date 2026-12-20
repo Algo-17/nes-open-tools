@@ -1,13 +1,47 @@
-{# A daily's results on its seed page: the standing, the viewer's matches and the skins. #}
+{# A daily's results on its seed page: the standing, the gross standing, the viewer's
+   matches and the skins. #}
 
 {% macro position(line) -%}
   {%- if line.shared %}{{ t("seed.results.position_shared", position=line.position) }}{% else %}{{ line.position }}{% endif -%}
 {%- endmacro %}
 
-{% macro player_name(line) -%}
+{# a day's top line is marked its leader while the day is open, its winner once closed #}
+{% macro player_name(line, closed) -%}
   <a href="/r/{{ line.round_public_id }}">{{ line.name }}</a>
-  {%- if line.won %} <mark data-winner>{{ t("seed.results.winner") }}</mark>{% endif -%}
+  {%- if line.won and closed %} <mark data-winner>{{ t("seed.results.winner") }}</mark>{% endif -%}
+  {%- if line.won and not closed %} <mark data-leader>{{ t("seed.results.leader") }}</mark>{% endif -%}
 {%- endmacro %}
+
+{# the gross standing (ADR 0047): strokes, fewest first, and the total against par #}
+{% macro gross_standing(results, viewer_id) %}
+  <h3>{{ t("seed.results.gross") }}</h3>
+  <div class="overflow-auto">
+    <table class="gross striped">
+      <thead>
+        <tr>
+          <th scope="col" class="num">{{ t("seed.results.position") }}</th>
+          <th scope="col">{{ t("seed.results.player") }}</th>
+          <th scope="col" class="num">{{ t("seed.results.strokes") }}</th>
+          <th scope="col" class="num">{{ t("seed.results.to_par") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in results.gross %}
+          <tr data-user="{{ line.user_id }}"
+              {% if line.user_id == viewer_id %}data-viewer{% endif %}>
+            <td class="num">{{ position(line) }}</td>
+            <td>
+              <a href="/r/{{ line.round_public_id }}">{{ line.name }}</a>
+              {%- if line.won %} <mark data-gross-winner>{{ t("seed.results.gross_winner") }}</mark>{% endif -%}
+            </td>
+            <td class="num total">{{ line.strokes }}</td>
+            <td class="num" data-to-par="{{ line.to_par }}">{{ line.to_par }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endmacro %}
 
 {# a match's result in golf's notation, from one player's side: W or L, then the margin
    and the holes left when it was decided (7&6), or the margin up or down when it went
@@ -54,8 +88,10 @@
   {% endif %}
 {% endmacro %}
 
-{# The standing beside the viewer's matches, and each hole's skins as a collapsible list. #}
-{% macro results_article(results, viewer_id) %}
+{# The standing beside the gross standing, the viewer's matches on the row below, and
+   each hole's skins as a collapsible list. A day without gross stroke play has the
+   standing beside the matches. #}
+{% macro results_article(results, viewer_id, closed) %}
   <article class="daily-results">
     <h2>{{ t("seed.results.heading") }}</h2>
     <div class="results-columns">
@@ -76,7 +112,7 @@
                 <tr data-user="{{ line.user_id }}"
                     {% if line.user_id == viewer_id %}data-viewer{% endif %}>
                   <td class="num">{{ position(line) }}</td>
-                  <td>{{ player_name(line) }}</td>
+                  <td>{{ player_name(line, closed) }}</td>
                   <td class="num points">{{ line.points }}</td>
                   <td class="num">{{ line.skins or "" }}</td>
                 </tr>
@@ -85,6 +121,9 @@
           </table>
         </div>
       </div>
+      {% if results.gross %}
+        <div>{{ gross_standing(results, viewer_id) }}</div>
+      {% endif %}
       <div>{{ my_matches(results, viewer_id) }}</div>
     </div>
     {% if results.skins %}

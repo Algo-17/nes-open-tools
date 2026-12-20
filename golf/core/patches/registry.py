@@ -28,6 +28,7 @@ from golf.formats.hole_data import HoleData
 from golf.qr.port import layout as qr_layout
 
 from .base import ROMPatch
+from .bgm_off import ALWAYS_JINGLES_PATCH, BGM_OFF_PATCH
 from .clubhouse_roof import clubhouse_roof_patch
 from .composite import CompositePatch
 from .course import CoursePatch
@@ -55,6 +56,7 @@ from .mercy_tap_in import mercy_tap_in_patches
 from .multi_bank import COURSE_MIRRORS_PATCH, MULTI_BANK_CODE_PATCH
 from .music_import import music_import_patch
 from .peach_dress import peach_dress_patch
+from .peach_eyes import DEFAULT_EYE_COLOR, peach_eyes_patch
 from .practice_swing import DEFAULT_HOLD_FRAMES, practice_swing_patch
 from .putting_practice import putting_practice_patches
 from .qr_credentials import load_credentials, qr_credentials_patch
@@ -249,6 +251,13 @@ class CourseIntroSkyParams:
 class PeachDressParams:
     #: one of peach_dress.DRESS_COLORS
     color: int
+
+
+@dataclass(frozen=True)
+class PeachEyesParams:
+    #: any NES color but a spare black (palettes.canonical_nes), Peach's skin ($36) and
+    #: hair ($28)
+    color: int = DEFAULT_EYE_COLOR
 
 
 @dataclass(frozen=True)
@@ -623,6 +632,18 @@ PATCH_SPECS: dict[str, PatchSpec[Any, Any]] = {
             _fixed(EXTENDED_SRAM_DEFAULTS_PATCH),
         ),
         PatchSpec(
+            "bgm_off",
+            "Make BGM off silence all the music, not the course theme alone (docs/music_format.md)",
+            NoParams,
+            _fixed(BGM_OFF_PATCH),
+        ),
+        PatchSpec(
+            "always_jingles",
+            "Keep the walk-out, match play and hole result jingles with BGM off; needs bgm_off",
+            NoParams,
+            _fixed(ALWAYS_JINGLES_PATCH),
+        ),
+        PatchSpec(
             "green_slope_physics",
             "Experimental: green slopes as constant acceleration (docs/green_slope_physics.md)",
             GreenSlopePhysicsParams,
@@ -638,9 +659,15 @@ PATCH_SPECS: dict[str, PatchSpec[Any, Any]] = {
         ),
         PatchSpec(
             "peach_dress",
-            "Recolor Peach's dress in the putting view to a curated NES color",
+            "Recolor Peach's dress, in the putting view and on the interrupt-play prompt, to a curated NES color",
             PeachDressParams,
             lambda ctx, params: peach_dress_patch(params.color),
+        ),
+        PatchSpec(
+            "peach_eyes",
+            "Give Peach's irises their own color in the putting view, not her hair's",
+            PeachEyesParams,
+            lambda ctx, params: peach_eyes_patch(params.color),
         ),
         PatchSpec(
             "clubhouse_roof",

@@ -3,6 +3,7 @@
 import logging
 import re
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -56,6 +57,27 @@ def start_discord_sign_in(client: TestClient, next_path: str = "/generate") -> s
     assert response.status_code == 303
     query = parse_qs(urlsplit(response.headers["location"]).query)
     return query["state"][0]
+
+
+def test_visiting_renews_a_sign_in_at_most_once_a_day(fake_builder):
+    now = datetime(2026, 12, 20, 12, tzinfo=UTC)
+    app = create_app(
+        Config(database=":memory:", dev_login=True),
+        builder=fake_builder,
+        clock=lambda: now,
+    )
+    with TestClient(app) as test_client:
+        # signed out, there is nothing to renew
+        assert SESSION_COOKIE not in test_client.get("/generate").cookies
+        test_client.get("/auth/login", params={"as": "alice"}, follow_redirects=False)
+        now += timedelta(hours=23)
+        assert SESSION_COOKIE not in test_client.get("/generate").cookies
+        now += timedelta(hours=1)
+        renewed = test_client.get("/generate")
+        assert SESSION_COOKIE in renewed.cookies
+        assert f"Max-Age={365 * 24 * 60 * 60}" in renewed.headers["set-cookie"]
+        assert SESSION_COOKIE not in test_client.get("/generate").cookies
+        assert 'href="/me"' in test_client.get("/generate").text
 
 
 def test_sign_in_is_hidden_and_missing_when_not_configured(unwritten_client):
@@ -340,6 +362,8 @@ def test_my_page_lists_my_rounds(fake_builder):
     assert len(set(re.findall(r'href="(/r/\w{10})"', rounds))) == 2
     assert "</a>*</td>" in player_two_only[player_two_only.index('class="rounds') :]
     assert ">90</a>" in rounds
+    # each round's total against par, beside its strokes
+    assert len(re.findall(r'data-to-par="(?:E|[+-]\d+)"', rounds)) == 2
     assert ">54</a>" not in rounds
 
 

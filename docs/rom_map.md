@@ -95,10 +95,11 @@ Byte-level layout of the course data banks: the `nes-open-golf-rom-layout` skill
 | Terrain decompression | 15 | `$E107` `DecompressTerrain`; tables `$E1AC`-`$E3AB` | `golf/core/compression.md` |
 | Greens decompression | 15, 3 | `$E3AC` `DecompressGreen`; tables bank 3 `$8000`-`$81BF`, data `GreensCompressedData` | `golf/core/compression.md` |
 | Terrain data | 0, 1, 2 | `JapanCourseTerrainData`, `USCourseTerrainData`, `UKCourseTerrainData` | `terrain_data_locations.md`, `multi_bank_terrain.md` |
-| Lie classification | 15 | `$EDBC` `ProbeBallPosition`, `$EDEA` `ClassifyProbePosition`; `BallLie` (`$C9`) | `seasonal_terrain.md` |
+| Lie classification | 15 | `$EDBC` `ProbeBallPosition`, `$EDEA` `ClassifyProbePosition`; tile ranges tested at `$EF27` `LEF27_SetBallLieFromTerrain`; pixel masks `$F020` (shaped surface tiles `$40`-`$7F`, 1bpp) and `$F220` (rough/out-of-bounds edges `$80`-`$9B`, 1bpp), drawn by hand rather than copied from the art; `BallLie` (`$C9`) | `seasonal_terrain.md`, `golf/physics/terrain.py` |
 | Trees | 15 | `$F632` `ReadTreePixelColor`, `TreeColorMaskTable` (`$F3E2`) | |
 | Wind | 15, 13 | `$DA25` `WindAdjustmentRoutine`; anchors drawn at `$DBA0`, or read from the `wind_anchors` table at `$E00B`; manual wind bank 13 `$89C2`/`$89CF`; in flight bank 13 `$B4FF` `ApplyWindEffect`, its cos lookup `$E7C3` `LE7C3` over `TrigLookupTable` (`$E7CB`) | `wind.md`, `seeded_wind.md` |
 | Random par 5 / par 3 holes (tournament) | 15 | `$DA55` `PickRandomPar5AndPar3Holes` | |
+| Where par is consumed (par 6 audit) | 15, 2, 8, 11, 12, 13 | `ParTable` read at `$DA8C` (contest picker, loops until it draws a 5 and a 3), `$DABE` (`Par` `$0109`), bank 2 `$AF00` (scorecard header digit) and `$B1AD` (`ScoreVsParMarkerTable`, 5 entries, `par - strokes` clamped only when over par). `Par` read at bank 8 `$9B33` (`MaybeSaveNotableScoreReplay`, `par - strokes` indexes the 4-entry `ReplaySaveHeaderPtrTable`), bank 12 `$B301` (`strokes - par + 4` into `HoleResultStringPtrTable`, clamped high only), bank 13 `$BEE4` (caddie "for par/birdie/eagle", unmatched values draw nothing), bank 11 `$BF33` (par-or-better count), bank 13 `$814F` (running par sum `$04DC`), bank 2 `$B2BF`, and the digits at bank 12 `$ACC7` and bank 13 `$9C0E` | `thoughts_on_par_6.md` |
 | Course music | 15 | `$D9FE` `StartCourseBgm`, `CourseBgmTable` | `music_format.md` |
 
 ## The round (bank 13)
@@ -113,7 +114,7 @@ Byte-level layout of the course data banks: the `nes-open-golf-rom-layout` skill
 | Swing and meter | 13 | `$AA09` `SwingSequenceEntry`, `$A9A6` `ShotInitialization`, `$A8DD` `RenderSwingMeterMarkers` (marker x `$D6 + $5D`; green view metasprites `$A96B`-`$A979`) | `practice_swing.md`, `putting_view.md` |
 | Ball physics | 13 | `$AD0A` `CalcLaunchVector`, `$B11F` `ProcessLanding`, `$B4FF` `ApplyWindEffect`, `$B451` `ApplyRollFriction`, `$B952` `ApplyLandingKick`, velocity helpers `$B6F0`-`$B893` | `shot_physics.md`, `green_slope_physics.md` |
 | Bunker lip rule (a sand shot put back in the sand) | 13 | `$B073`; armed at `$AA1E`, `BunkerFrameCount` (`$05A3`), `BunkerExitArmedFlag` (`$05A4`), sand snapshot `$059C`-`$05A2` (`$B0F4`), `MaybeBunkerExitClubThresholdTable` (`$B8AE`) | `shot_physics.md` |
-| Course (overhead) view | 13 | `$8DA6` `DrawCourseGameplayView`, `$8DCE` `LoadCourseViewTileset`, `$8FC2` `DrawBallSprites` | |
+| Course (overhead) view | 13 | `$8DA6` `DrawCourseGameplayView`, `$8DCE` `LoadCourseViewTileset`, `$8FC2` `DrawBallSprites`; its tileset is graphics table bank 4 `$8000` (stream `$8017` the sprite pattern table `$0000`-`$0FFF`; `$89D8` and `$8AE9` the background one `$1000`-`$1FFF`, which `data/chr-ram.bin` copies) | |
 | Overhead hole markers (flag, green, tee blocks sprites) | 13 | `$8E80` draws all three through `$8ED0`/`$8ED2` (screen y = world y + `ViewOffsetSpriteYLoTable[ViewVerticalOffset]`, clip test at `$8EDE`-`$8EE8`); `HoleMarkerMetasprites` `$8EEE`. A marker 11-16 px above the screen passes the clip test (`CMP #$F0` at `$8EE6`), and the flag and tee sprites (dy -6) then land on OAM y `$EA`-`$EF`, the bottom scanlines | |
 | Green detail view | 13 | `$95A9` `DrawGreenDetailView`, `$95C6` `LoadGreenDetailViewTileset` | `green_shortcut.md` |
 | Putting view sprites: ball, cup, aim cursor | 13 | `$9164` `LD_9164_GreenView` (cursor at `$91DF`, radius by `PinDistance` `$057B`), `$9523` `LD_9523_GreenView` the screen position, `$8F36` the cup, `$870C` `CalcPinDistance` | `putting_view.md` |
@@ -124,7 +125,8 @@ Byte-level layout of the course data banks: the `nes-open-golf-rom-layout` skill
 | HUD, distance readouts | 13 | `$A170` `ShowDistanceToPin`, `$A246` `UpdateShotDistanceReadout`; `CourseCodeFirstLetterTable` (`$9C47`) | `hud_course_abbrev.md` |
 | Swing view bottom HUD (club, hi/lo, meter, REST yardage) | 13 | `$A499` (from `ShotSetupSequence` `$8840`): `NametableDescriptorDA4D5` the top border and labels (PPU `$2300`), `NametableDescriptorTemplateDA519` copied to `$0410` for the value row (`$2340`), club name poked at `$0417`/`$0418` from `ClubNameFirstTileTableAlt`; hi/lo label `$A57D`. Tiles from bank 4 `$A8A4` (loaded at bank 5 `$BDBD`): 0-9 `$00`, a partial alphabet `$0A`-`$1B` with no F, J, K, N, Q, V, X, Y or Z, blank `$3B` | `swing_speed_hud.md` |
 | Ball lie popup | 13 | `$A5DE` `ShowBallLiePopup` | |
-| Peach (caddie) panel | 13 | `$BE0B` `DrawPeachPanel`; what the putt is for from `$BEE2`, lines at `$BE84`-`$BED9` | `putting_view.md` |
+| Peach (caddie) panel | 13 | `$BE0B` `DrawPeachPanel`; what the putt is for from `$BEE2`, lines at `$BE84`-`$BED9`; body `$BEF2`, eyes `$BF52` (open), `$BF5D`, `$BF68` (one shared attribute each), mouths `$BF73`/`$BF7B`; her tiles are sprite `$00`-`$28`, from bank 4 stream `$96C7` (all four green backdrops); sprite palettes 0-1 (palette 2 is the ball's and the not-putting flag's, `$8F62`; 3 the cup, cursor, meter and speed labels; `peach_eyes` puts her irises on palette 2 while putting) | `putting_view.md` |
+| Interrupt-play prompt (Start during a shot: Peach beside the sign) | 12, 6, 10 | bank 12 `$997A`, far called from bank 13 `$89E5` `OpenSaveAndQuitFromPlay`; text `$A1D3`; palette `$A324`: Peach's dress, earring and shoes are `$A327` (background palette 0 color 3, only she draws it), hair, skin and white are sprite palette 0 (`$A334`); tiles bank 6 `$930E` (background) and `$B1B4` (sprites), nametable `$B470` (`$B477` in tournaments); Peach's objects `$A344`, bank 10 sprite id `$0D` (body, then eyes blinking in frames 2-4) | `menu_system.md` (the title menu, which shares no code) |
 | In-game (Select) menu | 13 | `$96B1` `RunInGameMenu`, `$9723` `ConfirmInGameMenuSelection`, `$98B7` `ResumePlayAfterMenu`; Select/Start splice `$89B0`/`$89E5` | `green_shortcut.md` |
 | Scorecard | 2 | `$AE76` `DrawScorecardScreen` | `scorecard.md`, `scorecard_qr.md` |
 | CPU opponents | 3 | far-called from bank 13 `$8142` to `$A869`; `...OpponentShotLists` | `opponent_shots.md` |
@@ -171,6 +173,7 @@ Byte-level layout of the course data banks: the `nes-open-golf-rom-layout` skill
 | Engine | 14 | `$8000` `AudioEngineMain`; requests `MusicRequest` (`$F4`), `SfxRequest` (`$F0`) | `music_format.md` |
 | Music sequencer and data | 14 | `$8899` `MusicSequencerTick`, `MusicPatternHeaderTable` (`$8F2E`), `MusicStreamData` (`$913E`) | `music_format.md`, `composing.md` |
 | Sound effects | 14 | `$8578` `UpdateSfxSlot2`, `$8784` `UpdateSfxSlot3` | |
+| BGM off | 14, 11 | `$8044`, the one call to the sequencer; OPTIONS writes `BGMOnFlag` at bank 11 `$8BCE` | `music_format.md` |
 | DPCM samples | 15 | `DmcDrum2Data` (`$C000`), `DmcDrumData`, `DmcUnknownData` (to `$CA3F`) | `music_format.md` |
 
 ## Save RAM

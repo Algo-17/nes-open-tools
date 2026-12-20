@@ -39,7 +39,12 @@ def test_the_downloaded_rom_is_the_finished_rom(
     from playwright.sync_api import sync_playwright
 
     app = create_app(
-        Config(database=":memory:", rom_dir=ROOT, holes_dir=vanilla_courses),
+        Config(
+            database=":memory:",
+            rom_dir=ROOT,
+            holes_dir=vanilla_courses,
+            dev_login=True,
+        ),
         rate_limiter=RateLimiter(100, 1),
     )
     errors: list[str] = []
@@ -72,6 +77,7 @@ def test_the_downloaded_rom_is_the_finished_rom(
             page.fill("#download-name", "yoshi")
             page.uncheck('input[name="clubs"][value="2W"]')
             page.uncheck('input[name="bgm"][value="on"]')
+            page.check('input[name="always_jingles"]')
             page.select_option('select[name="swing"]', "fast")
             page.select_option('select[name="spin"]', "back1")
             summary = {
@@ -105,6 +111,23 @@ def test_the_downloaded_rom_is_the_finished_rom(
             page.wait_for_selector('article.download[data-state="done"]')
             suggested = caught.value.suggested_filename
 
+            # opened signed in, then signed out elsewhere: refused, with a way back
+            page.goto(f"{base}/auth/login?as=alice&next=/h/{seed_id}")
+            page.wait_for_selector('article.download[data-state="ready"]')
+            page.request.post(base + "/auth/logout")
+            page.click("#download-form button[type=submit]")
+            page.wait_for_selector('article.download[data-state="error"]')
+            sign_in_link = page.get_attribute(".download-status a", "href")
+
+            # signed in, the ROM is not named a guest's
+            page.goto(f"{base}/auth/login?as=alice&next=/h/{seed_id}")
+            page.wait_for_selector('article.download[data-state="ready"]')
+            with page.expect_download() as caught:
+                page.click("#download-form button[type=submit]")
+            signed_in_name = caught.value.suggested_filename
+            page.goto(base + "/")
+            page.request.post(base + "/auth/logout")
+
             # the next seed's form starts from what that download saved
             page.goto(base + "/generate")
             with page.expect_navigation():
@@ -113,6 +136,7 @@ def test_the_downloaded_rom_is_the_finished_rom(
                 "name": page.input_value("#download-name"),
                 "2W": page.is_checked('input[name="clubs"][value="2W"]'),
                 "bgm": page.is_checked('input[name="bgm"][value="on"]'),
+                "always_jingles": page.is_checked('input[name="always_jingles"]'),
                 "swing": page.input_value('select[name="swing"]'),
                 "putt": page.input_value('select[name="putt"]'),
                 "spin": page.input_value('select[name="spin"]'),
@@ -136,18 +160,22 @@ def test_the_downloaded_rom_is_the_finished_rom(
         "name": "YOSHI",
         "2W": False,
         "bgm": False,
+        "always_jingles": True,
         "swing": "fast",
         "putt": "off",
         "spin": "back1",
     }
     manifest = Manifest.from_json(json.loads(row["manifest"]))
-    assert suggested == f"notgr_par{manifest.course.par}_{seed_id}.nes"
+    assert signed_in_name == f"notgr_par{manifest.course.par}_{seed_id}.nes"
+    assert suggested == f"GUEST_{signed_in_name}"
+    assert sign_in_link == f"/auth/login?next=%2Fh%2F{seed_id}"
     options = PlayerOptions(
         "YOSHI",
         frozenset(VANILLA_CLUBS) - {Club.W2},
         bgm=False,
         swing=SwingSpeed.FAST,
         spin=BallSpin.BACK1,
+        always_jingles=True,
     )
     expected = finish(
         manifest, US_ROM_PATH.read_bytes(), row["unfinished_ips"], options

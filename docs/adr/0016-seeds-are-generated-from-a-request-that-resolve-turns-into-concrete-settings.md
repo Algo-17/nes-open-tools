@@ -1,6 +1,6 @@
 +++
-status = "proposed"
-date = 2026-10-05
+status = "accepted"
+date = 2026-12-17
 area = "randomizer"
 permanent = false
 revisit_when = "players want a seed's rolled outcome kept out of its public manifest, or a request needs a dependency between fields that weighted sets of weighted fields cannot express"

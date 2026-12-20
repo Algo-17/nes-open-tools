@@ -38,6 +38,7 @@ One line per document. Command-line tools are indexed in the top-level `README.m
 
 | Doc | About |
 |-----|-------|
+| [gameplay_design_language.md](gameplay_design_language.md) | For agents: how holes are built and played, and what real-golf intuition gets wrong (no elevation, up-the-screen holes, woods by lie, high approaches, free aim at the pin) |
 | [rom_map.md](rom_map.md) | Where to look: each topic's bank, address and starting label, and its doc. Add a row whenever you had to search |
 | [jp_rom_map.md](jp_rom_map.md) | Where to look in Mario Open Golf (the JP ROM): the same index, for its own addresses |
 | [rom_disassembly.md](rom_disassembly.md) | The label file's coverage and invariants, the method for measuring data, the traps found, and what is left to confirm in Mesen |

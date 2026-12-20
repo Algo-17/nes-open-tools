@@ -35,7 +35,7 @@ from ..forms import (
 from ..ratelimit import client_key
 from ..ratings import Ratings, seed_rating, seed_stroke_indexes
 from ..round_indexes import player_index, seed_play
-from ..rounds import rounds_for_seed
+from ..rounds import round_count_for_seed, rounds_for_seed
 from ..seeds import insert_seed, load_seed, load_seed_holes, load_unfinished_ips
 from ..strings import Strings
 from ..timings import OK, Sample
@@ -73,6 +73,8 @@ POOL_TOO_SMALL = "pool"
 NEW_POOL_TOO_SMALL = "new_pool"
 #: a seed kept as a permalink but no longer distributed
 SEED_WITHDRAWN = "seed_withdrawn"
+#: a download from a page shown to a signed-in player, whose session has since ended
+SIGNED_OUT = "signed_out"
 
 #: mystery.html shows one notice per value, beside the generate ones above
 NO_FILE = "no_file"
@@ -360,11 +362,12 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
         )
         user = current_user(request)
         db: Database = request.app.state.db
-        hidden = scores_hidden(
-            db, seed_id, None if user is None else user.id, request.app.state.clock()
-        )
+        now = request.app.state.clock()
+        hidden = scores_hidden(db, seed_id, None if user is None else user.id, now)
         # an open daily's scores never reach the page of a viewer who has not played it
         rounds = [] if hidden else rounds_for_seed(db, seed_id)
+        # but how many there are does, beside the rounds heading
+        round_count = round_count_for_seed(db, seed_id) if hidden else len(rounds)
         seed_daily = daily_for_seed(db, seed_id)
         # a day's results, to a viewer who may see its scores: while it is open, one who
         # has played it
@@ -393,9 +396,13 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
                 "seed_daily": seed_daily,
                 "rating": rating,
                 "results": results,
+                # a day's top line is its leader until it closes, then its winner
+                "results_closed": seed_daily is not None
+                and not seed_daily.daily.is_open(now),
                 "viewer_id": None if user is None else user.id,
                 "scores_hidden": hidden,
                 "rounds": rounds,
+                "round_count": round_count,
                 # scores stay collapsed, so as not to spoil the seed, until the viewer
                 # has recorded a round of their own on it
                 "rounds_open": user is not None
@@ -415,7 +422,13 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
         seed_builder: SeedBuilder = request.app.state.builder
         sample: Sample = request.state.sample
         manifest = row.manifest
-        state = DownloadState.from_form(await request.form())
+        form = await request.form()
+        user = current_user(request)
+        # The page showed no guest notice, so a guest ROM would be a surprise.
+        if user is None and form.get("signed_in"):
+            outcome(request, SIGNED_OUT)
+            return json_refusal(403, SIGNED_OUT)
+        state = DownloadState.from_form(form)
         try:
             check_rom_hashes(state, row.required_roms)
         except FormError as problem:
@@ -435,7 +448,6 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
             raise not_found()
         # Signed in, the download enters the player in the seed and finishes with their
         # credentials; signed out, it finishes a guest ROM and records nothing.
-        user = current_user(request)
         credentials = None
         if user is not None:
             with sample.phase("entry"):
@@ -465,12 +477,11 @@ def seed_router(templates: Jinja2Templates, mystery_seeds: bool = False) -> APIR
             outcome(request, SEED_WITHDRAWN)
             return json_refusal(410, SEED_WITHDRAWN)
         outcome(request, OK)
+        stem = download_stem(row, guest=user is None)
         response = Response(
             patch,
             media_type="application/octet-stream",
-            headers={
-                "Content-Disposition": f'attachment; filename="{download_stem(row)}.ips"'
-            },
+            headers={"Content-Disposition": f'attachment; filename="{stem}.ips"'},
         )
         saved = to_save(
             options,

@@ -4,7 +4,7 @@
 > 2026-11-12, updated for the ratings decisions of 2026-11-17 (design.md, Handicaps). It
 > orders the work that takes [design.md](design.md) to production. Tasks
 > 1, 13, 14, 15 and 17 are built (2026-11-16), tasks 3 to 9 (2026-11-17), and tasks 10
-> to 12, 24 and 18 to 23 (2026-11-17), and tasks 36 to 40 and 47 to 49 (2026-11-18), with match play results on 2026-11-19, and tasks 50 to 56 (2026-12-02); the decisions made while building them are in
+> to 12, 24 and 18 to 23 (2026-11-17), and tasks 36 to 40 and 47 to 49 (2026-11-18), with match play results on 2026-11-19, and tasks 50 to 56 (2026-12-02), and task 60 (2026-12-15); the decisions made while building them are in
 > [Decisions made in building](#decisions-made-in-building), to be discussed.
 
 Tasks are numbered for reference, not strictly in the order to do them: the
@@ -58,6 +58,7 @@ English to jdharms (`server/CLAUDE.md`, "Player-facing text").
 | 20 | **Done.** Compute a daily's results under each format: the Stableford standing with countback, every pair's match over all 18, and net skins across the field with carryover, the win and skins needing a field of 2. Formats are separate functions of the field's net scores, so one can be added later. Recomputed when a round arrives, is voided or is restored, before or after close | 19 |
 | 22 | **Done.** Close a daily: the window's end stops new cards, read from `closes_at` with no column (jdharms). A round received later is an ordinary round; a later void or restore still rescores the day | 20 |
 | 23 | **Done.** Show results: a player's net card with strokes received, their matches, the standing and the skins, on the round page and the daily's seed page (jdharms), only to players who have submitted while it is open, and the closed daily's standing to every viewer | 15, 20, 22 |
+| 60 | **Done.** Gross stroke play as a fourth format of every daily opened from its release (ADR 0047, [majors.md](../planning/majors.md)): a standing by total strokes with countback on the fewest strokes over the last 9, 6, 3 and 1 holes, low gross won in a field of 2, never deciding the day. `daily_results` stores each player's strokes, gross position and low gross win (migration 17), and the seed page shows the gross standing beside the net one | 20, 23 |
 | 24 | **Done.** Show every seed's course rating, slope and stroke indexes on its page, and a signed-in player their handicap and strokes received, before they play, from their current index and the seed's stored ratings | 8, 12 |
 
 ### Records
@@ -160,6 +161,7 @@ tasks 54 to 56 built the same day.
 | I. Stored indexes | 47, 48, 49 | Every round keeps the index its player held, a void leaves later rounds' handicaps and results as shown, and a seed page shows a player the handicap they played it with |
 | J. The slope correction | 50, 51, 52, 53 | Slope fits the daily field, par 3 courses included; indexes recomputed under it, with what past days showed kept |
 | K. Ratings health | 54, 55, 56 | Each day's and each theme's ratings, the players' indexes and the match share checked against what the design intends, on admin pages |
+| L. Gross stroke play | 60 | Every daily has a standing by gross strokes beside the net one |
 
 A and B share no tasks and can go on side by side. C needs B. D needs A and C. E needs
 D.
@@ -228,6 +230,9 @@ flowchart TD
         t48[48 Index from stored rows]
         t49[49 Played handicap on seed page]
     end
+    subgraph L[L. Gross stroke play]
+        t60[60 Gross stroke play]
+    end
 
     t1 --> t13
     t13 --> t14 & t15 & t17
@@ -266,6 +271,7 @@ flowchart TD
     t54 --> t55 & t56
     t39 --> t56
     t56 --> t57
+    t20 & t23 --> t60
 ```
 
 ## Decisions made in building
@@ -504,6 +510,16 @@ with jdharms: model version 2 (ADR 0039; design.md, Rating holes and courses and
 | D111 | A term for daily rounds | Not adopted: with learning curves and only full-bag rounds it predicts held-out seeds no better (jdharms). Test again as practice rounds alongside the dailies accrue |
 | D112 | Gamma at the 2026-12-03 estimate | 0.297 on the daily rounds, the file keeps 0.26 until the next re-estimate (jdharms) |
 | D113 | The cut-over | Forward only: seeds are rated by the new model from the first refit after the deploy, and stored seeds keep their ratings (ADR 0034). Course ratings of new seeds come out about 1 to 2 strokes higher than the old model gave, a change of level from the reference holes' easier estimate, so indexes settle about that much lower over the next 10 or so dailies (jdharms) |
+
+### Gross stroke play (2026-12-15)
+
+Planned with jdharms on 2026-12-07 and 2026-12-08 ([majors.md](../planning/majors.md),
+Gross stroke play in the daily) and built on 2026-12-15 (task 60, ADR 0047).
+
+| # | Question | Decision |
+|---|----------|----------|
+| D114 | Where the gross standing shows | Its own table to the right of the net standing on the seed page, the viewer's matches on the row below: position, player, strokes and score to par. The results tables' cells take half Pico's padding beside them, so the two standings fit side by side on a desktop. The home page's podium and a round's own page stay net (jdharms) |
+| D115 | What `daily_results` stores for it | Each player's total strokes on every day, which migration 17 fills for results already stored, and the gross position and low gross win, NULL on a day whose rules do not list the format; a day opened before the release is not rescored. A later competition scored on gross, such as a major, reads the strokes from it. Claude, in building, on jdharms's agreement |
 
 ### Checked
 

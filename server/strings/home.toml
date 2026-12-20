@@ -10,7 +10,7 @@ note = "line under the h1; what the site is"
 text = """Play a new 18 holes every time you step onto the course."""
 
 [home.latest_update]
-note = "a small chip between the about paragraph and the step cards, the whole of it a link to the newest release's card on the Updates page; shown only when that release has a summary; that the site has been updated and what it brought; receives summary (plain text, a few words from the release's frontmatter), version (e.g. v5.0.0) and date (the release date)"
+note = "a small chip on the row under the about paragraph, above the daily boxes, after the home.discord chip when there is one, the whole of it a link to the newest release's card on the Updates page; shown only when that release has a summary; that the site has been updated and what it brought; receives summary (plain text, a few words from the release's frontmatter), version (e.g. v5.0.0) and date (the release date)"
 text = "{version} - {summary} ({date})"
 
 [home.about]
@@ -67,6 +67,10 @@ will show up on the seed page and on your account page.
 Stats, analytics, and leaderboards are coming soon!
 """
 
+[home.discord]
+note = "plain: a chip on the row under the about paragraph, above the daily boxes, just before the home.latest_update chip, the whole of it a link to the community Discord server (through /discord, which redirects to its invite); an invitation to join; shown only when an invite is configured"
+text = "Join us on Discord!"
+
 [home.daily.heading]
 note = "plain: small label above the Daily Seed box's title, which is the day's theme name (as Easy Monday), with the date under it"
 text = "Today's Daily Seed"
@@ -88,15 +92,19 @@ note = "in the Daily Seed box, only for a signed-in player who has recorded thei
 text = "You shot {strokes} ({to_par})"
 
 [home.daily.play]
-note = "button to the Daily Seed's seed page"
+note = "button to the Daily Seed's seed page, for a viewer with no round of their own on it (home.daily.results once they have one)"
 text = "Play"
+
+[home.daily.results]
+note = "button to the Daily Seed's seed page, in place of home.daily.play once the signed-in viewer has recorded their own round on it; the page now shows them the standing so far"
+text = "Results"
 
 [home.daily.calendar]
 note = "link to the calendar of past dailies, beside the date under the Daily Seed box's title"
 text = "Full Calendar"
 
 [home.yesterday.heading]
-note = "plain: small label above the previous day's daily box, under the Daily Seed box, as home.daily.heading is above today's; the title under it is that day's theme name (as Windy Wednesday). While it is still open (the first hour of today's window) the box shows home.daily.closes, home.daily.players and home.daily.play like today's; once closed, its top three and how many played"
+note = "plain: small label above the previous day's daily box, under the Daily Seed box, as home.daily.heading is above today's; the title under it is that day's theme name (as Windy Wednesday). While it is still open (the first hour of today's window) the box shows home.daily.closes, home.daily.players and home.daily.play or home.daily.results like today's; once closed, its top three and how many played"
 text = "Yesterday"
 
 [home.yesterday.podium_header]
@@ -112,5 +120,5 @@ note = "as home.yesterday.players, when exactly one player recorded a round on t
 text = "1 scorecard submitted."
 
 [home.yesterday.results]
-note = "link at the bottom of the previous day's box once it has closed, to that day's seed page, which has its full standing, skins and rounds"
+note = "button at the bottom of the previous day's box once it has closed, to that day's seed page, which has its full standing, skins and rounds"
 text = "Full Results"

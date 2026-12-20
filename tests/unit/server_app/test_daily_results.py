@@ -1,7 +1,10 @@
-"""A daily's results on its seed page: the standing, the viewer's matches and each hole's
-skins, to a player who has played it while it is open and to everyone once it closes."""
+"""A daily's results on its seed page: the standing, the gross standing, the viewer's
+matches and each hole's skins, to a player who has played it while it is open and to
+everyone once it closes."""
 
+import json
 import re
+from dataclasses import replace
 from datetime import UTC, date, datetime
 
 import pytest
@@ -11,9 +14,10 @@ from golf.randomizer.catalog import Catalog
 from golf.randomizer.curation import CurationSnapshot
 from golf.randomizer.generate import generate
 from golf.randomizer.manifest import Settings
-from golf.ratings.rules import DailyRules
+from golf.ratings.rules import GROSS, DailyRules
 from server.dailies import score_day
 from server.ratings import refit
+from server.rounds import void_round
 from server.submissions import submit_scan
 from tests.app_state import app_state
 from tests.stored_seeds import store_seed
@@ -97,7 +101,8 @@ def test_a_player_who_has_played_sees_the_standing_their_matches_and_skins(site,
     article = results(site, daily)
     assert article is not None
     assert len(standing_users(article)) == 2
-    assert "data-winner" in article and "data-viewer" in article
+    assert "data-leader" in article and "data-viewer" in article
+    assert "data-winner" not in article
     assert re.findall(r'data-result="(\w+)"', article) == ["win"]
     # dee's 4s beat eve's 5s on every hole: the match is over 10 up with 8 to play, and
     # its result opens the match's card
@@ -127,6 +132,21 @@ def test_once_closed_anyone_sees_the_standing_but_no_matches(site, daily, clock)
     assert "data-viewer" not in article
 
 
+def test_the_top_line_leads_while_open_and_wins_once_closed(site, daily, clock):
+    play(site, daily, "dee", 4, 12)
+    play(site, daily, "eve", 5, 13)
+    site.get("/auth/login", params={"as": "eve"})
+    article = results(site, daily)
+    assert article is not None
+    assert article.count("data-leader") == 1
+    assert "data-winner" not in article
+    clock.now = CLOSED
+    article = results(site, daily)
+    assert article is not None
+    assert article.count("data-winner") == 1
+    assert "data-leader" not in article
+
+
 def test_tied_holes_carry_their_skins(site, daily):
     play(site, daily, "dee", 4, 12)
     play(site, daily, "eve", 4, 13)
@@ -147,7 +167,129 @@ def test_a_field_of_one_has_a_standing_but_no_skins(site, daily):
     assert article is not None
     assert len(standing_users(article)) == 1
     assert "data-winner" not in article
+    assert "data-leader" not in article
     assert "skins-list" not in article
+
+
+# -- The gross standing ----------------------------------------------------------------------
+
+
+def gross_rows(article: str) -> list[tuple[str, str, str, bool]]:
+    """Each gross standing line's user, strokes, total against par and whether it won
+    low gross, in order."""
+    table = article[article.index('class="gross') :]
+    table = table[: table.index("</tbody>")]
+    rows = []
+    for row in re.findall(r"<tr data-user.*?</tr>", table, re.S):
+        found = re.search(
+            r'data-user="(\d+)".*?class="num total">(\d+)<.*?data-to-par="([^"]+)"',
+            row,
+            re.S,
+        )
+        assert found is not None
+        rows.append((*found.groups(), "data-gross-winner" in row))
+    return rows
+
+
+def seed_par(site, seed: str) -> int:
+    with app_state(site).db.transaction() as conn:
+        return conn.execute(
+            "SELECT sum(par) FROM seed_holes WHERE seed_id = ?",
+            (seed,),
+        ).fetchone()[0]
+
+
+def user_ids(site, *names: str) -> list[str]:
+    with app_state(site).db.transaction() as conn:
+        return [
+            str(
+                conn.execute(
+                    "SELECT id FROM users WHERE discord_id = ?", (f"dev:{name}",)
+                ).fetchone()["id"]
+            )
+            for name in names
+        ]
+
+
+def to_par(strokes: int, par: int) -> str:
+    return "E" if strokes == par else f"{strokes - par:+d}"
+
+
+def test_the_gross_standing_ranks_the_fewest_strokes_first(site, daily):
+    play(site, daily, "eve", 5, 13)
+    play(site, daily, "dee", 4, 12)
+    site.get("/auth/login", params={"as": "dee"})
+    article = results(site, daily)
+    assert article is not None
+    dee, eve = user_ids(site, "dee", "eve")
+    par = seed_par(site, daily)
+    assert gross_rows(article) == [
+        (dee, "73", to_par(73, par), True),
+        (eve, "91", to_par(91, par), False),
+    ]
+
+
+def test_a_field_of_one_wins_no_low_gross(site, daily):
+    play(site, daily, "dee", 4, 12)
+    site.get("/auth/login", params={"as": "dee"})
+    article = results(site, daily)
+    assert article is not None
+    ((_, _, _, won),) = gross_rows(article)
+    assert not won
+
+
+def test_a_day_opened_without_gross_stroke_play_shows_no_gross_standing(site, daily):
+    state = app_state(site)
+    with state.db.transaction() as conn:
+        rules = DailyRules.from_json(
+            json.loads(
+                conn.execute(
+                    "SELECT rules FROM dailies WHERE day = ?", (DAY,)
+                ).fetchone()["rules"]
+            )
+        )
+        assert GROSS in rules.formats
+        before = replace(rules, formats=tuple(f for f in rules.formats if f != GROSS))
+        conn.execute(
+            "UPDATE dailies SET rules = ? WHERE day = ?",
+            (json.dumps(before.to_json()), DAY),
+        )
+    play(site, daily, "dee", 4, 12)
+    play(site, daily, "eve", 5, 13)
+    site.get("/auth/login", params={"as": "dee"})
+    article = results(site, daily)
+    assert article is not None
+    assert len(standing_users(article)) == 2
+    assert 'class="gross' not in article
+    with state.db.transaction() as conn:
+        stored = conn.execute(
+            "SELECT strokes, gross_position, gross_won FROM daily_results"
+            " WHERE day = ? ORDER BY strokes",
+            (DAY,),
+        ).fetchall()
+    assert [tuple(r) for r in stored] == [(73, None, None), (91, None, None)]
+
+
+def test_voiding_the_low_round_gives_low_gross_to_the_next(site, daily):
+    low = play(site, daily, "dee", 4, 12)
+    play(site, daily, "eve", 5, 13)
+    play(site, daily, "fay", 6, 14)
+    (dee,) = user_ids(site, "dee")
+    void_round(app_state(site).db, low, admin_id=int(dee))
+    site.get("/auth/login", params={"as": "eve"})
+    article = results(site, daily)
+    assert article is not None
+    eve, fay = user_ids(site, "eve", "fay")
+    assert [(row[0], row[3]) for row in gross_rows(article)] == [
+        (eve, True),
+        (fay, False),
+    ]
+
+
+def test_the_gross_standing_hides_from_a_player_who_has_not_played(site, daily):
+    play(site, daily, "dee", 4, 12)
+    site.get("/auth/login", params={"as": "fay"})
+    assert results(site, daily) is None
 
 
 # -- The net card on a round page -----------------------------------------------------------
@@ -282,6 +424,20 @@ def test_the_home_page_shows_yesterdays_top_three_with_shared_places(
     assert all(f'href="/r/{rounds[n]}"' in page for n in ("dee", "eve", "fay", "gus"))
     assert f'href="/r/{rounds["hal"]}"' not in page
     assert 'data-players="5"' in page
+
+
+def test_a_net_card_marks_a_shared_position(site, daily):
+    rounds = {
+        name: play(site, daily, name, strokes, 12 + number)
+        for number, (name, strokes) in enumerate((("dee", 3), ("fay", 5), ("gus", 5)))
+    }
+    site.get("/auth/login", params={"as": "dee"})
+    for name, position, shared in (("dee", 1, False), ("fay", 2, True)):
+        page = site.get(f"/r/{rounds[name]}").text
+        summary = re.search(r'<p class="net-summary"(.*?)>', page, re.S)
+        assert summary is not None
+        assert f'data-position="{position}"' in summary.group(1)
+        assert ("data-shared" in summary.group(1)) == shared
 
 
 def test_yesterdays_box_shows_a_player_their_own_round(site, daily, clock):

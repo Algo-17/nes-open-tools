@@ -16,6 +16,7 @@ from golf.core.patches import (
     peach_dress,
     signpost_color,
 )
+from golf.core.patches.bgm_off import FIRST_TRACK_OFFSET
 from golf.core.patches.course import CoursePatch
 from golf.core.patches.extended_sram_defaults import BallSpin, SwingSpeed
 from golf.core.patches.qr_credentials import PLACEHOLDERS, placeholder_offset
@@ -76,11 +77,13 @@ UNFINISHED_ORDER = [
     "signpost_random_banner",
     "signpost_color",
     "peach_dress",
+    "peach_eyes",
     "clubhouse_roof",
     "course_intro_sky",
     "scorecard_course_name",
     "menu_trim",
     "extended_sram_defaults",
+    "bgm_off",
 ]
 
 OPTIONS = PlayerOptions(
@@ -90,10 +93,15 @@ OPTIONS = PlayerOptions(
     swing=SwingSpeed.FAST,
     putt=SwingSpeed.SLOW,
     spin=BallSpin.BACK1,
+    always_jingles=True,
 )
 #: what finish ABI 1 can write: no swing, putt or spin defaults
 ABI_1_OPTIONS = replace(
-    OPTIONS, swing=SwingSpeed.OFF, putt=SwingSpeed.OFF, spin=BallSpin.OFF
+    OPTIONS,
+    swing=SwingSpeed.OFF,
+    putt=SwingSpeed.OFF,
+    spin=BallSpin.OFF,
+    always_jingles=False,
 )
 CREDENTIALS = credentials_for(
     839299365868340223, 0xDEADBEEF, (b"\x11" * 8, b"\x22" * 8)
@@ -217,18 +225,18 @@ def test_the_unfinished_build_is_deterministic(
     assert build_unfinished(jp_manifest, catalog, store, vanilla).ips == unfinished.ips
 
 
-def test_build_version_nine_golden_unfinished_ips_hashes(
+def test_build_version_thirteen_golden_unfinished_ips_hashes(
     unfinished, jp_manifest, nes_manifest, catalog, store, vanilla
 ):
-    assert BUILD_VERSION == 9
+    assert BUILD_VERSION == 13
     assert any(str(slot.id) == "jp_france/18" for slot in jp_manifest.course.holes)
     nes = build_unfinished(nes_manifest, catalog, store, vanilla)
     assert {
         "jp_france_18": hashlib.sha256(unfinished.ips).hexdigest(),
         "nes_only": hashlib.sha256(nes.ips).hexdigest(),
     } == {
-        "jp_france_18": "815f48e0341fa1489eb5a88461d131dcc499d0a9a08d3ee9faa295624ed9e6b9",
-        "nes_only": "9b78e3b78c72368161c85ffcd8a7cf7b66f60d9ac65005fddf90b080e2ca520d",
+        "jp_france_18": "661f276fe7b1e7619842f243658d32ee81e57b3f315b7efd1fa9665f67f076a2",
+        "nes_only": "0b04b4547cf4a54eabe4f9ae0182c4da1ee8e4eafa22d49c8c03ecfd8b74598a",
     }
 
 
@@ -236,6 +244,11 @@ def test_the_unfinished_rom_has_the_seeds_colors_and_the_sky(unfinished, jp_mani
     course = jp_manifest.course
     for addr, bank, color in (
         (peach_dress.DRESS_COLOR_ADDR, peach_dress.PALETTE_BANK, course.dress_color),
+        (
+            peach_dress.PROMPT_DRESS_COLOR_ADDR,
+            peach_dress.PROMPT_PALETTE_BANK,
+            course.dress_color,
+        ),
         (
             signpost_color.BANNER_COLOR_ADDR,
             signpost_color.PALETTE_BANK,
@@ -337,6 +350,7 @@ def test_signed_in_finishing_changes_only_defaults_and_credentials(
 ):
     assert list(signed_in.regions) == [
         "sram_defaults",
+        "always_jingles",
         "qr_credentials",
     ]
     allowed = set().union(*(file_offsets(r) for r in signed_in.regions.values()))
@@ -379,6 +393,7 @@ def test_a_rated_seed_finishes_with_its_stroke_indexes(
     )
     assert list(finished.regions) == [
         "sram_defaults",
+        "always_jingles",
         "stroke_indexes",
         "qr_credentials" if signed_in_too else "qr_disable",
     ]
@@ -389,11 +404,12 @@ def test_a_rated_seed_finishes_with_its_stroke_indexes(
 
 @pytest.fixture(scope="module")
 def abi_1_unfinished(jp_manifest, catalog, store, vanilla) -> bytes:
-    """An unfinished IPS exposing finish ABI 1: today's stack without the options routine."""
+    """An unfinished IPS exposing finish ABI 1: today's stack without the options routine
+    and the music gate."""
     steps = [
         step
         for step in unfinished_steps(jp_manifest, catalog, store, vanilla)
-        if step.name != "extended_sram_defaults"
+        if step.name not in ("extended_sram_defaults", "bgm_off")
     ]
     return PatchStack(steps).ips(vanilla)
 
@@ -431,7 +447,12 @@ def test_an_abi_one_seed_refuses_options_it_cannot_write(
     jp_manifest, vanilla, abi_1_unfinished
 ):
     with pytest.raises(BuildError, match="cannot set swing, putt or spin"):
-        finish(legacy(jp_manifest), vanilla, abi_1_unfinished, OPTIONS)
+        finish(
+            legacy(jp_manifest),
+            vanilla,
+            abi_1_unfinished,
+            replace(OPTIONS, always_jingles=False),
+        )
 
 
 def test_a_finished_rom_starts_a_new_save_with_the_players_options(
@@ -449,10 +470,15 @@ def test_guest_finishing_changes_only_defaults_and_the_splice(
 ):
     assert list(guest.regions) == [
         "sram_defaults",
+        "always_jingles",
         "qr_disable",
     ]
     splice = HEADER + SCORECARD_QR_PATCH.splice_offset
-    allowed = file_offsets(guest.regions["sram_defaults"]) | {splice, splice + 1}
+    allowed = (
+        file_offsets(guest.regions["sram_defaults"])
+        | file_offsets(guest.regions["always_jingles"])
+        | {splice, splice + 1}
+    )
     assert changed(unfinished.rom, guest.rom) <= allowed
     assert guest.rom[splice : splice + 2] == vanilla[splice : splice + 2]
     assert ips.apply(vanilla, guest.ips) == guest.rom
@@ -487,14 +513,16 @@ def test_the_stages_overlap_only_at_the_placeholders(
     overlap = unfinished_bytes & finishing_bytes
     qr = prg_bytes(unfinished.regions["scorecard_qr"])
     options = prg_bytes(unfinished.regions["extended_sram_defaults"])
+    jingles = {FIRST_TRACK_OFFSET}
     # the course wrote each hole's own handicap there; a rated seed's replace them
     handicaps = set(range(HANDICAP_OFFSET, HANDICAP_OFFSET + HANDICAP_LENGTH))
     assert overlap & qr, (
         "the QR finishing patch should rewrite bytes scorecard_qr wrote"
     )
     assert overlap & options, "the options table should be rewritten"
+    assert overlap & jingles == jingles, "the music gate's byte should be rewritten"
     assert (overlap & handicaps == handicaps) is rated
-    assert overlap <= qr | options | handicaps
+    assert overlap <= qr | options | jingles | handicaps
 
 
 @pytest.mark.parametrize(
@@ -510,8 +538,11 @@ def test_one_stack_of_both_stages_is_refused_at_the_first_placeholder(
     ):
         PatchStack(steps).build(vanilla)
     without_defaults = [step for step in steps if step.name != "sram_defaults"]
-    with pytest.raises(StackError, match=f"step '{finisher}'.*scorecard_qr"):
+    with pytest.raises(StackError, match="step 'always_jingles'.*'bgm_off'"):
         PatchStack(without_defaults).build(vanilla)
+    qr_only = [step for step in without_defaults if step.name != "always_jingles"]
+    with pytest.raises(StackError, match=f"step '{finisher}'.*scorecard_qr"):
+        PatchStack(qr_only).build(vanilla)
 
 
 def test_finishing_refuses_a_bag_the_seed_forbids(jp_manifest, vanilla, unfinished):

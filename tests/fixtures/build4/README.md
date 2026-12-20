@@ -37,7 +37,8 @@ changes something on that path, so that current-build tests stop covering it:
 Build 4 has one because build 5 moved the scorecard QR to protocol version 2
 while keeping finish ABI 2. A build version bump that leaves all of these alone,
 such as build 6's `wind_fix`, needs no fixture for the build before it: stored
-seeds from that build finish and submit exactly as current ones do.
+seeds from that build finish and submit exactly as current ones do. Build 13 moved to
+finish ABI 3, and this fixture, which is ABI 2, covers finishing the builds before it.
 
 Preserve this fixture when changing the current builder. A fixture for another
 build is added beside it, never in place of these bytes.

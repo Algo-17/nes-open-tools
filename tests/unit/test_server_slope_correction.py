@@ -47,13 +47,24 @@ def manifests():
     ]
 
 
+#: migration 15, the correction's SQL
+CORRECTION = MIGRATIONS[14]
+
+
 @pytest.fixture
 def db():
-    """A database as the site's was before the correction: migrated to 14."""
+    """A database the correction has not run on. It has today's schema, since the site's
+    code writes it, and `upgrade` runs migration 15's SQL on it as the site's database
+    ran it on the way from 14."""
     database = Database(":memory:")
-    database.migrate(MIGRATIONS[:14])
+    database.migrate()
     yield database
     database.close()
+
+
+def upgrade(db: Database) -> None:
+    with db.transaction() as conn:
+        conn.executescript(CORRECTION)
 
 
 @pytest.fixture
@@ -118,14 +129,14 @@ def index_row(db: Database, public_id: str) -> dict:
 
 
 def correct(db: Database) -> list[str] | None:
-    db.migrate()
+    upgrade(db)
     return correct_slopes(db, RULES, from_day=CUT_OVER)
 
 
 def test_the_migration_corrects_every_seeds_spreads_and_slope(db, seeds):
     before = rows(db, "SELECT * FROM seed_hole_ratings ORDER BY seed_id, position")
     courses = rows(db, "SELECT * FROM seed_ratings ORDER BY seed_id")
-    db.migrate()
+    upgrade(db)
     after = rows(db, "SELECT * FROM seed_hole_ratings ORDER BY seed_id, position")
     ratio = SLOPE_CORRECTION_GAMMA / OLD_GAMMA
     for old, new in zip(before, after, strict=True):

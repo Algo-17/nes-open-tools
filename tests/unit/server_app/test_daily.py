@@ -53,12 +53,15 @@ def today(clock) -> date:
     return daily_date(clock.now)
 
 
-def daily_app(fake_builder, clock, secret: str | None = SECRET) -> TestClient:
+def daily_app(
+    fake_builder, clock, secret: str | None = SECRET, discord_invite: str | None = None
+) -> TestClient:
     config = Config(
         database=":memory:",
         dev_login=True,
         admin_users=frozenset({"dev:admin"}),
         daily_secret=secret,
+        discord_invite=discord_invite,
     )
     return TestClient(
         create_app(config, builder=fake_builder, clock=clock, rollover_seconds=None)
@@ -224,6 +227,15 @@ def test_the_home_page_shows_the_daily_seed(site, today):
     assert f'href="/h/{daily.seed_id}"' in page
 
 
+def test_the_home_page_chips_come_before_the_daily_seed(fake_builder, clock, today):
+    with daily_app(
+        fake_builder, clock, discord_invite="https://discord.gg/example"
+    ) as site:
+        make_daily(site, today)
+        page = site.get("/").text
+    assert page.index('class="home-chips"') < page.index('class="daily-seed"')
+
+
 def test_the_daily_seed_box_names_its_theme_and_counts_down_to_its_close(site, today):
     daily = make_daily(site, today)
     page = site.get("/").text
@@ -244,6 +256,25 @@ def test_the_daily_seed_box_shows_a_player_their_own_round(site, today):
     assert f'href="{round_path}"' in page
     sign_in(site, "bob")
     assert "daily-seed-card" not in site.get("/").text
+
+
+def seed_button(html: str, seed_id: str) -> str | None:
+    """What the button to a daily's seed page is for, its `data-action`."""
+    found = re.search(
+        rf'<a href="/h/{seed_id}"\s+role="button"[^>]*data-action="(\w+)"', html
+    )
+    return None if found is None else found.group(1)
+
+
+def test_the_daily_seeds_button_turns_to_results_once_the_viewer_submits(site, today):
+    daily = make_daily(site, today)
+    assert seed_button(site.get("/").text, daily.seed_id) == "play"
+    play(site, daily.seed_id, "alice")
+    assert seed_button(site.get("/").text, daily.seed_id) == "results"
+    sign_in(site, "bob")
+    assert seed_button(site.get("/").text, daily.seed_id) == "play"
+    site.cookies.clear()
+    assert seed_button(site.get("/").text, daily.seed_id) == "play"
 
 
 @pytest.mark.parametrize("strokes, text", [(74, "+2"), (72, "E"), (70, "-2")])
@@ -273,8 +304,22 @@ def test_yesterdays_box_is_a_last_call_while_it_is_open(site, clock, today):
     assert f'data-day="{yesterday.day.isoformat()}"' in box
     assert 'data-state="open"' in box
     assert f'<time datetime="{yesterday.closes_at}" data-countdown>' in box
-    assert f'href="/h/{yesterday.seed_id}" role="button"' in box
+    assert seed_button(box, yesterday.seed_id) == "play"
     assert "daily-podium" not in box and "daily-seed-results" not in box
+
+
+def test_yesterdays_open_box_has_its_own_button(site, clock, today):
+    # scans are stamped with the real time, so the day played is the real one
+    tomorrow = today + timedelta(days=1)
+    yesterday = make_daily(site, today)
+    play(site, yesterday.seed_id, "alice")
+    daily = make_daily(site, tomorrow)
+    clock.now = opens_at(tomorrow) + timedelta(minutes=30)
+    page = site.get("/").text
+    box = previous_box(page)
+    assert box is not None
+    assert seed_button(box, yesterday.seed_id) == "results"
+    assert seed_button(page, daily.seed_id) == "play"
 
 
 def test_yesterdays_box_links_its_results_once_it_closes(site, clock, today):
@@ -285,7 +330,8 @@ def test_yesterdays_box_links_its_results_once_it_closes(site, clock, today):
     assert box is not None
     assert 'data-state="closed"' in box
     assert 'data-players="0"' in box
-    assert "data-countdown" not in box and 'role="button"' not in box
+    assert "data-countdown" not in box
+    assert seed_button(box, yesterday.seed_id) == "results"
     # nobody played, so there is no standing to show
     assert "daily-podium" not in box
     assert f'href="/h/{yesterday.seed_id}"' in box
@@ -323,6 +369,31 @@ def test_a_dailys_seed_page_says_it_is_one(site, today):
     assert 'class="seed-daily"' in page
     assert 'data-state="daily"' in page
     assert f'href="/daily/calendar?month={today.strftime("%Y-%m")}"' in page
+
+
+def hidden_round_count(page: str) -> str | None:
+    """The `data-rounds` of a seed page's hidden-scores card, or None without one."""
+    found = re.search(r'data-state="scores-hidden"\s+data-rounds="(\d+)"', page)
+    return None if found is None else found.group(1)
+
+
+def test_an_open_dailys_hidden_scores_card_counts_its_rounds(site, today):
+    daily = make_daily(site, today)
+    play(site, daily.seed_id, "alice")
+    sign_in(site, "bob")
+    assert hidden_round_count(site.get(f"/h/{daily.seed_id}").text) == "1"
+    play(site, daily.seed_id, "carol")
+    sign_in(site, "bob")
+    assert hidden_round_count(site.get(f"/h/{daily.seed_id}").text) == "2"
+    site.post("/auth/logout")
+    assert hidden_round_count(site.get(f"/h/{daily.seed_id}").text) == "2"
+
+
+def test_an_open_daily_with_no_rounds_shows_none_rather_than_hidden(site, today):
+    daily = make_daily(site, today)
+    page = site.get(f"/h/{daily.seed_id}").text
+    assert 'data-state="scores-hidden"' not in page
+    assert 'data-state="no-rounds"' in page
 
 
 def test_an_ordinary_seed_page_has_no_daily_mark(site, today):

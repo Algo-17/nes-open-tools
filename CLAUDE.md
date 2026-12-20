@@ -17,6 +17,8 @@ A toolset for reverse engineering, editing and patching the NES Open Tournament 
 - **Commands**: every CLI tool is indexed in `README.md`; each tool's `--help` is its
   full reference. Run them with `uv run <command>`.
 - **Docs**: `docs/README.md` indexes the design and reverse-engineering notes.
+- **Gameplay**: read `docs/gameplay_design_language.md` before designing, rating or
+  reasoning about holes or shot strategy; much of real-golf intuition is wrong here.
 - **The ROM**: `docs/rom_map.md` maps a topic to the bank, address and label to start
   from. Whenever you have to search the ROM to find where something lives, add a row
   there before you finish (`docs/jp_rom_map.md` for the Mario Open ROM).
@@ -24,7 +26,9 @@ A toolset for reverse engineering, editing and patching the NES Open Tournament 
 - **Decisions**: `docs/adr/` records why things are the way they are, what was turned
   down, and when to revisit. Check the index in `docs/adr/README.md` for your area before
   changing a design; `golf-adr` creates records (Claude drafts them as `proposed`, with
-  `--drafted-by Claude`). Code cites a record as "ADR" and its four-digit number.
+  `--drafted-by Claude`). A PR that acts on a record accepts it before it is readied for
+  review; a proposed record merged alone is a leaning (`docs/adr/README.md`, Status and
+  pull requests). Code cites a record as "ADR" and its four-digit number.
 - **Area-specific guidance** loads from nested files when you work there:
   `editor/CLAUDE.md` (editor architecture, adding editor tools), `golf/qr/CLAUDE.md`
   (the QR oracle and its 6502 port), `golf/physics/CLAUDE.md` (the ball physics model and
@@ -67,7 +71,8 @@ A toolset for reverse engineering, editing and patching the NES Open Tournament 
   - `adr.py` - architecture decision records: parsing, checks, the index, new records
 - `golf/difficulty/` - rating holes: the player model, the landing table, the green
   solved whole and the solver
-  (`golf-difficulty`; `docs/hole_difficulty.md`)
+  (`golf-difficulty`; `docs/hole_difficulty.md`); `native/` is its optional Rust
+  backend (`--native`), which must match the Python exactly (ADR 0050)
 - `editor/` - the course editor
 - `server/` - the randomizer website (FastAPI); conventions in `server/CLAUDE.md`, design in
   `docs/randomizer_devplan.md`
@@ -197,8 +202,8 @@ The indexes and pointers above only stay useful if changes keep them current:
 ### Linting, formatting and type checking
 
 `uv run golf-check` runs ruff (lint and format) and pyright over the Python, djLint over
-the Jinja templates, Biome over the site's JS and CSS, and codespell over every tracked
-file; `--fix` formats and applies safe fixes. Configuration is in `pyproject.toml` and `biome.jsonc`. The tools' output is the
+the Jinja templates, Biome over the site's JS and CSS, codespell over every tracked
+file, and rustfmt and Clippy over `golf/difficulty/native/` when Cargo is installed; `--fix` formats and applies safe fixes. Configuration is in `pyproject.toml` and `biome.jsonc`. The tools' output is the
 house style: Python is formatted by `ruff format` at 88 columns, and code that disagrees
 with a tool is not precedent. Biome is not a Python package; `golf-biome`
 (`tools/dev/biome.py`) downloads a pinned, hash-checked binary, so no Node tooling is involved.
@@ -244,5 +249,10 @@ publishing a hole can rename a family and move a seeded draw (ADR 0023).
 
 ## Claude Code Preferences
 
-- **Commit messages**: Please do not author commit messages. I prefer to write them myself to capture the specific context and rationale.  Claude does not need to happily announce the fact that no commit has been made, it is assumed.
+- **Commits and pull requests**: Claude may create branches, commit, push them and open
+  pull requests, but only on a feature branch, one branch per issue unless told otherwise.
+  Claude never commits or pushes to `main` and never merges a PR; jdharms does both. A PR
+  whose change adds player-facing strings (placeholder keys awaiting wording) is opened as
+  a draft; otherwise it is opened ready for review. Before opening a PR,
+  `uv run golf-check` and `uv run pytest` must pass. The PR body says `Closes #N`.
 - **Updating documentation**: When planning changes that would contradict or obsolete information in this CLAUDE.md file, a nested one, a doc under `docs/`, or a skill, include a step in your plan to update it accordingly. This ensures documentation stays current with the codebase; the tests in `tests/meta/` can only check that references exist, not that what they say is still true.

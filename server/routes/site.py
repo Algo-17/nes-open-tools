@@ -1,8 +1,13 @@
 """The pages that stand alone: home, ROM setup, the rangefinder and its metadata, the
-Markdown pages, the favicon and the health check."""
+Markdown pages, the favicon, the community Discord's invite and the health check."""
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+)
 from fastapi.templating import Jinja2Templates
 
 from golf.randomizer.roms import VANILLA_ROMS
@@ -14,6 +19,7 @@ from ..pages import ContentPage, PageCatalog
 from ..rangefinder import community_courses, vanilla_courses
 from ..static_files import FAVICON, REVALIDATE, STATIC_DIR
 from ..strings import Strings
+from .common import not_found
 
 #: the catalog prefix whose strings the ROM setup page embeds for rom.js
 ROM_SCRIPT_STRINGS = "rom.status"
@@ -177,6 +183,16 @@ def site_router(templates: Jinja2Templates, pages: PageCatalog) -> APIRouter:
             media_type="image/x-icon",
             headers={"Cache-Control": REVALIDATE},
         )
+
+    # The site's one address for the community Discord, so a link shared or printed
+    # outlives the invite it leads to: a revoked invite is replaced in the config alone.
+    # A temporary redirect, since the invite it names can change.
+    @router.get("/discord")
+    def discord_invite(request: Request):
+        invite = request.app.state.config.discord_invite
+        if not invite:
+            raise not_found()
+        return RedirectResponse(invite, status_code=302)
 
     # UptimeRobot's free plan checks with HEAD, which a GET route would refuse with a 405.
     @router.api_route("/healthz", methods=["GET", "HEAD"])

@@ -1,7 +1,7 @@
 # Competitive play: the weekly schedule
 
 > **Note**: This document was written by Claude, from design sessions with jdharms on
-> 2026-11-12 and 2026-11-16. It holds each weekday's feel and the reasons for its
+> 2026-11-12, 2026-11-16, 2026-12-08 and 2026-12-17. It holds each weekday's feel and the reasons for its
 > settings. How the schedule works, and what it may not do, is in
 > [design.md](design.md) (The week) and ADR 0033.
 
@@ -18,30 +18,34 @@ Sunday step outside the arc.
 
 | Day | Feel | What sets it apart |
 |-----|------|--------------------|
-| Monday | Easy | Natural par, no expert holes, gentle wind; US ROM only one week in four |
-| Tuesday | Easy to medium | Standard, one expert hole a nine, vanilla or moderate wind |
+| Monday | Easy | Natural par, no expert holes, gentle wind; US ROM only one week in four, community holes the other three |
+| Tuesday | Easy to medium | Standard, one expert hole a nine, vanilla wind or vanilla with no strong holes |
 | Wednesday | Medium | Standard, one expert hole a nine, strong wind |
-| Thursday | Hard | Standard, one expert hole a nine, a wind that builds to a strong finish (back-nine pressure or a storm rolling in), with a direction profile, a bag of at most 10 clubs |
-| Friday | Casual Friday | Par 3s, derived holes included, any wind |
-| Saturday | Hardest | Natural par, two expert holes a nine, strong wind |
-| Sunday | Sunday Classic | A vanilla US ROM course with a storm; mirrored whole or not at all. US ROM only |
+| Thursday | Hard | Standard, one expert hole a nine, a wind that builds to a strong finish (back-nine pressure or a storm rolling in), with a direction profile (veering, backing, out and back or tailwind out), a bag of at most 10 clubs |
+| Friday | Casual Friday | Par 3s, derived holes included, any wind: every speed and direction profile |
+| Saturday | Hardest | Natural par, two expert holes a nine, strong wind, from vanilla directions or turning round the compass |
+| Sunday | Sunday Classic | A vanilla US ROM course with a storm, from vanilla directions or turning round the compass; mirrored whole or not at all. US ROM only |
 
-Every day but Sunday has a 50% mirror chance and a 50% hazard chance. Thursday's
+Every day but Sunday has a 50% mirror chance and a 50% hazard chance, and draws
+community holes beside both ROMs' (ADR 0049), except Monday's US-only week. Thursday's
 `tailwind_out` puts the back nine into a headwind, which makes `back_nine_pressure`
 fiercer, and so does a storm rolling in.
 
-Rated under the 2026-12-06 ratings run, 500 simulated seeds a weekday, the changed days
-come to these course ratings over par (for an index-0 player; the field plays about 4 to
-5 strokes better). The 10-club bag is not in Thursday's figure, since the hole model
-fits only full-bag rounds.
+Rated under the 2026-12-17 ratings run, 400 simulated seeds a weekday, the days come to
+these course ratings over par (for an index-0 player; the field plays about 4 to 5
+strokes better), with the community holes each draws. The 10-club bag is not in
+Thursday's figure, since the hole model fits only full-bag rounds. A hole with a hazard
+redraw is rated without its terrain and pin terms, as a build the site has not seen.
 
-| Day | Mean | sd | 10th to 90th percentile | Strokes from wind |
-|-----|------|----|-------------------------|-------------------|
-| Monday | +4.2 | 2.3 | +0.8 to +6.9 | +0.7 |
-| Tuesday | +8.5 | 2.1 | +6.0 to +11.3 | +2.7 |
-| Wednesday | +9.5 | 1.9 | +7.0 to +12.1 | +3.8 |
-| Thursday | +8.5 | 2.4 | +5.3 to +11.5 | +2.8 |
-| Saturday | +11.1 | 2.2 | +8.5 to +14.0 | +3.9 |
+| Day | Mean | sd | 10th to 90th percentile | Strokes from wind | Community holes a course | Courses with none |
+|-----|------|----|-------------------------|-------------------|--------------------------|-------------------|
+| Monday | +4.7 | 2.3 | +1.2 to +7.5 | +0.8 | 1.2 | 33% |
+| Tuesday | +8.3 | 1.9 | +5.7 to +10.7 | +2.5 | 1.6 | 15% |
+| Wednesday | +10.2 | 1.9 | +7.7 to +12.8 | +4.3 | 1.7 | 15% |
+| Thursday | +8.8 | 2.0 | +6.0 to +11.6 | +3.0 | 1.7 | 13% |
+| Friday | +4.9 | 1.5 | +3.0 to +6.8 | +2.5 | 4.3 | 0% |
+| Saturday | +11.7 | 2.0 | +8.9 to +14.2 | +4.3 | 1.3 | 23% |
+| Sunday | +2.6 | 1.2 | +1.1 to +4.2 | +2.5 | 0 | 100% |
 
 ## Why
 
@@ -64,8 +68,22 @@ fits only full-bag rounds.
   exception, US holes only one week in four: Mario Open's holes play harder than NES
   Open's even without the expert ones, and US holes alone take about 4 strokes off a
   Monday's rating.
+- **Community holes, every day but Sunday** (ADR 0049). Sunday's vanilla course has no
+  slot for them. With 11 in the catalog they move no day's rating by more than a third of
+  a stroke, save Monday's US-only week: there they are a large share of a small pool and
+  rate harder than the NES Open holes they displace, taking the week from +1.2 to +2.2,
+  so that week stays NES Open alone. Friday's par 3s take the most, over four a course,
+  and rate slightly easier than the vanilla ones. No day asks for new holes
+  (`new_min`): rolling holes off could leave a weekday's request one the pool cannot
+  meet.
 - **Monday's wind is gentle.** Vanilla wind rates barely calmer than moderate; gentle
   takes about a stroke off.
+- **Tuesday's wind is vanilla or `no_strong`.** `no_strong` rates about half a stroke
+  calmer than vanilla, where moderate rated about half a stroke harder, so Tuesday sits
+  below Thursday and narrows the step up from Monday. That step, about 4 strokes, comes
+  from the course rules, not the wind: Monday's natural par without expert holes against
+  Tuesday's standard course with one a nine. Raising Monday's wind to `gentle` or
+  `no_strong` would have closed the step as much; jdharms chose to lower Tuesday.
 - **Wednesday is strong wind all round.** Every storm profile rates calmer than
   Tuesday's vanilla or moderate wind, since a storm covers only part of the round.
 - **Thursday's wind builds to a strong finish**, which sets it apart from Wednesday's
@@ -73,7 +91,12 @@ fits only full-bag rounds.
   gaps a player has to play around, is what makes it harder, and the ratings do not
   measure it. A storm that dies or passes is left out: against `tailwind_out` it dies
   before the back nine turns into the wind. The two wind fields are drawn independently,
-  so `back_nine_pressure` meets `tailwind_out` only some weeks.
+  so `back_nine_pressure` meets `tailwind_out` only some weeks. `veering` and `backing`
+  take the place `prevailing` had: they rate the same, but a prevailing wind puts the
+  whole round into one cone, mostly into the wind or mostly behind it, and its rounds
+  spread about twice as widely in strokes from wind as a turning wind's.
+- **Saturday and Sunday may turn round the compass.** `veering` and `backing` rate as
+  vanilla directions do, so they add a twist without changing either day's difficulty.
 - **Saturday caps expert holes at two a nine.** With no cap a Saturday rated about 1.3
   strokes harder and its hardest tenth about 1.7, beyond what the arc needs.
 

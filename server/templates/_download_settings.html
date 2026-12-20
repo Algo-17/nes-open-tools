@@ -70,8 +70,9 @@
   </div>
 {% endmacro %}
 
-{# music, and with option_defaults the swing, putt and spin defaults #}
-{% macro option_fieldset(state, option_defaults=true) %}
+{# music, with always_jingles the jingles switch, and with option_defaults the swing, putt
+   and spin defaults #}
+{% macro option_fieldset(state, option_defaults=true, always_jingles=true) %}
   <fieldset>
     <legend>{{ t("seed.download.options_legend") }}</legend>
     {# a hidden off before the checkbox: no bgm field at all means an older page #}
@@ -84,6 +85,16 @@
              {% if state.bgm %}checked{% endif %}>
       {{ t("seed.download.bgm_label") }}
     </label>
+    {% if always_jingles %}
+      <label>
+        <input type="checkbox"
+               name="always_jingles"
+               value="on"
+               role="switch"
+               {% if state.always_jingles %}checked{% endif %}>
+        {{ t("seed.download.always_jingles_label") }}
+      </label>
+    {% endif %}
     {% if option_defaults %}
       <div class="grid download-defaults">
         <label>

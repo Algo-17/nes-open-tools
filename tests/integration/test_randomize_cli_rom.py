@@ -123,11 +123,18 @@ def test_build_applies_the_player_options(
 ):
     out = tmp_path / "out.nes"
     completed = build(
-        manifest_path, "--name", "LUIGI", "--clubs", "1W,3W,5I", "--no-bgm", "-o", out
+        manifest_path,
+        *("--name", "LUIGI", "--clubs", "1W,3W,5I"),
+        *("--no-bgm", "--always-jingles", "-o", out),
     )
     assert completed.returncode == 0, completed.stderr
 
-    options = PlayerOptions("LUIGI", clubs_from_labels(["1W", "3W", "5I"]), bgm=False)
+    options = PlayerOptions(
+        "LUIGI",
+        clubs_from_labels(["1W", "3W", "5I"]),
+        bgm=False,
+        always_jingles=True,
+    )
     assert out.read_bytes() == finish(manifest, vanilla, unfinished.ips, options).rom
 
 
@@ -157,7 +164,8 @@ def test_build_refuses_an_unknown_hole(manifest, tmp_path):
     assert completed.stderr.startswith("error:") and "nes_us/99" in completed.stderr
 
 
-def test_build_refuses_player_options_with_unfinished(manifest_path):
-    completed = build(manifest_path, "--unfinished", "--no-bgm")
+@pytest.mark.parametrize("flag", ["--no-bgm", "--always-jingles"])
+def test_build_refuses_player_options_with_unfinished(manifest_path, flag):
+    completed = build(manifest_path, "--unfinished", flag)
     assert completed.returncode == 2
     assert "finishing options" in completed.stderr

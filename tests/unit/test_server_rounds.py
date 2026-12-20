@@ -9,6 +9,7 @@ from server.ids import is_id
 from server.rounds import (
     Round,
     SlotTakenError,
+    UserRound,
     VoidedRound,
     find_round,
     flag_round,
@@ -92,6 +93,22 @@ def test_a_players_rounds_list_newest_first_with_their_seeds(
     assert listings[1].par == manifest.course.par
     assert listings[1].total_strokes == 74
     assert rounds_for_user(db, sign_in(db, "dev:carol", "carol", None, None).id) == []
+
+
+@pytest.mark.parametrize(("strokes", "written"), [(74, "+2"), (72, "E"), (69, "-3")])
+def test_a_players_round_reads_its_total_against_par(strokes, written):
+    listing = UserRound(
+        public_id="r",
+        seed_id="s",
+        magic_words=(),
+        par=72,
+        slot=0,
+        total_strokes=strokes,
+        total_putts=30,
+        received_at="2026-09-17T10:00:00Z",
+        flagged=False,
+    )
+    assert listing.to_par == written
 
 
 # -- Admin actions ------------------------------------------------------------------------

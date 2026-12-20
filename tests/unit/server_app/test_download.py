@@ -41,7 +41,7 @@ def test_downloading_finishes_the_stored_seed_as_a_guest(client, fake_builder):
     par = fake_builder.built.course.par
     assert (
         response.headers["content-disposition"]
-        == f'attachment; filename="notgr_par{par}_{seed_id}.ips"'
+        == f'attachment; filename="GUEST_notgr_par{par}_{seed_id}.ips"'
     )
     manifest, unfinished_ips, options = fake_builder.finished
     # finished from the stored manifest, read back as it is for any stored seed
@@ -163,6 +163,25 @@ def test_a_signed_out_download_records_no_entry(fake_builder):
         assert entries(test_client) == []
 
 
+def test_a_signed_in_download_is_not_named_a_guest_rom(fake_builder):
+    with dev_client(fake_builder) as test_client:
+        seed_id = generate_seed(test_client)
+        test_client.get("/auth/login", params={"as": "alice"})
+        response = post_download(test_client, seed_id, extra={"signed_in": "1"})
+    assert response.status_code == 200
+    assert 'filename="notgr_par' in response.headers["content-disposition"]
+
+
+def test_a_download_from_a_page_whose_player_was_signed_out_is_refused(fake_builder):
+    with dev_client(fake_builder) as test_client:
+        seed_id = generate_seed(test_client)
+        response = post_download(test_client, seed_id, extra={"signed_in": "1"})
+        assert entries(test_client) == []
+    assert response.status_code == 403
+    assert response.json() == {"error": "signed_out", "values": {}}
+    assert "golf_download" not in response.cookies
+
+
 def test_a_signed_in_download_enters_the_seed_and_finishes_with_credentials(
     fake_builder,
 ):
@@ -266,6 +285,14 @@ def test_a_download_carries_the_four_options(client, fake_builder):
         SwingSpeed.SLOW,
         BallSpin.BACK2,
     )
+
+
+def test_a_download_carries_the_jingles_switch(client, fake_builder):
+    seed_id = generate_seed(client)
+    post_download(client, seed_id, extra={"always_jingles": "on"})
+    assert fake_builder.finished[2].always_jingles is True
+    post_download(client, seed_id)
+    assert fake_builder.finished[2].always_jingles is False
 
 
 def test_a_download_with_the_music_switch_on_keeps_music(client, fake_builder):

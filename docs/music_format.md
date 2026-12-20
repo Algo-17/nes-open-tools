@@ -260,14 +260,14 @@ backwards and decays, holding on the row's first entry. Envelope bases seen in h
 | `$07` | `02 A5` | bank 12 `$9994` |
 | `$08` | `02 63 6E` | bank 12 `$8F58` (prize money screen) |
 | `$09`-`$0F` | `02 B0 BB` | bank 12 `$A4C8`, `$A7CC` (as `$09`; `$0B`-`$0F` share the order data and have no caller) |
-| `$0A` | *(shares `$09`'s base)* | bank 13 `$8529`, `$8595` — hole start |
+| `$0A` | *(shares `$09`'s base)* | bank 13 `$8529`, `$8595` — the scorecard at the end of a round |
 | `$10` | `02 63 6E` | bank 12 `$AB94` |
 | `$11` | `02 58` | bank 12 `$AD03`, `$B800` |
 | `$12` | `02 21` | bank 12 `$AD08`, `$B817` |
 | `$13` | `02 16` | bank 12 `$B7E9` |
-| `$14` | `02 42` | bank 12 `$B1C8` |
-| `$15` | `02 4D` | no immediate-mode caller found |
-| `$16` | `02 0B` | no immediate-mode caller found |
+| `$14` | `02 42` | bank 12 `$B1C8`; `HoleResultMusicTable` |
+| `$15` | `02 4D` | `HoleResultMusicTable` (`$B672`), read at bank 12 `$B1C2` |
+| `$16` | `02 0B` | `HoleResultMusicTable` |
 | `$17` | `02 2C 2C 37` | no immediate-mode caller found |
 
 Tracks `$11`-`$17` are single-pattern jingles. Their order entries look like track `$04`'s
@@ -277,7 +277,7 @@ ROM is used by more than one track.
 
 ### Course BGM
 
-`$D9FE` in the fixed bank is the only place `BGMOnFlag` gates music. The flag has four
+`$D9FE` in the fixed bank is the only place the vanilla game gates music on `BGMOnFlag`. The flag has four
 references in all: the OPTIONS screen writes it at bank 11 `$8BCE` and reads it back at
 `$8BF2`, bank 9 `$AD4A` initializes it, and this routine consumes it:
 
@@ -295,6 +295,34 @@ $DA11  STA $F4
 
 `CourseBgmTable` at **`$DA14`** is three bytes: `03 02 04` — Japan → `$03`, US → `$02`,
 UK → `$04`.
+
+### BGM off
+
+In vanilla, BGM off mutes the course theme and nothing else, since no other request looks
+at `BGMOnFlag`. The `bgm_off` patch (`golf/core/patches/bgm_off.py`), which every seed from
+build version 13 has, makes it silence all the music:
+
+- `AudioEngineMain`'s `JSR MusicSequencerTick` at `$8044`, which every request passes
+  through, goes to `GateMusicRequest` at `$8E44`. While the flag is `$00` it drops a
+  request for a music ID below `BgmOffFirstTrack` (`$8E5F`), stopping what was playing.
+  Stop requests and sound effects are untouched.
+- The OPTIONS screen's switch goes to `SetBgmAndMenuMusic` at bank 11 `$BF97`, which also
+  stops the menu music (`$06`) when BGM goes off and starts it when BGM comes back on.
+
+`BgmOffFirstTrack` is `$FF`, so nothing plays. The finishing patch `always_jingles` makes it
+`$10`, which lets the tracks that play once and stop through: `$10`-`$16`, and `$17`, which
+nothing is known to request. `$0A`, the scorecard's, loops, and stays muted.
+
+No scene waits for a track to end. Outside the engine, `PlayingMusicID` is read only at bank
+12 `$8066` and `$845F` and at `$DA0D`, each asking whether the track it wants is already
+playing.
+
+The gate looks at requests rather than at the track playing because CLEAR SAVED DATA's
+clear-all zeroes `$6F98` for several frames before `InitializeSram` fills it again, and a
+check every frame would stop a player's menu music there.
+
+`golf-export-music`'s NSF maps no save RAM, so an NSF exported from a patched ROM reads the
+flag as off and is silent. Export from the unpatched ROM.
 
 ## Composing for this engine
 

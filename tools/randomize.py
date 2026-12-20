@@ -322,6 +322,7 @@ def cmd_build(args: argparse.Namespace) -> int:
             swing=SwingSpeed[args.swing.upper()],
             putt=SwingSpeed[args.putt.upper()],
             spin=BallSpin[args.spin.upper()],
+            always_jingles=args.always_jingles,
         )
         if args.credentials:
             credentials = load_credentials(args.credentials)
@@ -344,7 +345,8 @@ def cmd_build(args: argparse.Namespace) -> int:
     if options is not None:
         bag = " ".join(club.label for club in sorted(options.clubs))
         music = "on" if options.bgm else "off"
-        print(f"player: {options.player_name}, bag {bag}, music {music}")
+        jingles = ", jingles always" if options.always_jingles else ""
+        print(f"player: {options.player_name}, bag {bag}, music {music}{jingles}")
         print(
             f"defaults: swing {options.swing.name.lower()}, putt "
             f"{options.putt.name.lower()}, spin {options.spin.name.lower()}"
@@ -561,6 +563,11 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument(
         "--no-bgm", action="store_true", help="new saves start with music off"
     )
+    build.add_argument(
+        "--always-jingles",
+        action="store_true",
+        help="with music off in the game, still play the walk-out and hole result jingles",
+    )
     speeds = [speed.name.lower() for speed in SwingSpeed]
     build.add_argument(
         "--swing",
@@ -617,13 +624,14 @@ def main() -> int:
         and (
             args.clubs
             or args.no_bgm
+            or args.always_jingles
             or args.name != VANILLA_NAME
             or (args.swing, args.putt, args.spin) != ("off", "off", "off")
         )
     ):
         parser.error(
-            "--name, --clubs, --no-bgm, --swing, --putt and --spin are finishing "
-            "options; drop them with --unfinished"
+            "--name, --clubs, --no-bgm, --always-jingles, --swing, --putt and --spin are "
+            "finishing options; drop them with --unfinished"
         )
     try:
         return args.func(args)

@@ -60,6 +60,7 @@ from .peach_dress import (
     DRESS_COLORS,
     peach_dress_patch,
 )
+from .peach_eyes import peach_eyes_patch
 from .practice_swing import (
     DEFAULT_HOLD_FRAMES,
     PRACTICE_SWING_OFFSET,
@@ -190,6 +191,7 @@ __all__ = [
     "peach_dress_patch",
     "DRESS_COLOR_FAMILIES",
     "DRESS_COLORS",
+    "peach_eyes_patch",
     "signpost_color_patch",
     "SIGNPOST_COLOR_FAMILIES",
     "SIGNPOST_COLORS",

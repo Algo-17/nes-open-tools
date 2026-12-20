@@ -1,12 +1,14 @@
 // The seed page's download form: finish the seed on the server, patch the player's stored
 // ROM with the IPS that comes back, and hand the result to the browser as a download.
 //
-// The article carries what the script needs as data, so no name or URL is assembled here:
+// The article carries what the script needs as data:
 //   data-required-roms  space-separated catalog ids of the ROMs this seed is built from
-//   data-filename       the name the patched ROM downloads as
 // and #download-roms maps each id to {title, sha1}. The form posts to its action; the
 // script adds a rom_<id> field holding each stored ROM's SHA-1, which the server checks
 // against the seed's required ROMs. The patched file is always the US ROM, nes_open_us.
+//
+// The patched ROM takes the name the server gives the IPS, with .nes for .ips. It can't come
+// from the page: a guest ROM's name says so, and only the response knows which it is.
 //
 // The article's look is driven by its data-state (server/static/site.css):
 //   checking     reading the ROM store; no status text, as it lasts only a moment
@@ -139,10 +141,22 @@ function refusal(body, status) {
   }
   if (reason === "roms_missing")
     return t("seed.download.status.refused.roms_missing", { roms: values.roms ?? "" });
+  if (reason === "signed_out")
+    return t("seed.download.status.refused.signed_out", {
+      next: encodeURIComponent(location.pathname),
+    });
   if (reason === "seed_withdrawn")
     return t("seed.download.status.refused.seed_withdrawn");
   if (reason === "unavailable") return t("seed.download.status.refused.unavailable");
   return t("seed.download.status.failed", { status });
+}
+
+// The name to save the patched ROM as, from the response holding its IPS.
+function romFilename(response) {
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = disposition.match(/filename="([^"]+)\.ips"/);
+  if (!match) throw new Error("the server sent no file name");
+  return `${match[1]}.nes`;
 }
 
 function download(bytes, filename) {
@@ -162,7 +176,6 @@ function setupDownload(article) {
   const form = article.querySelector("form");
   const ids = article.dataset.requiredRoms.split(/\s+/).filter(Boolean);
   const roms = JSON.parse(document.getElementById("download-roms").textContent);
-  const filename = article.dataset.filename;
 
   async function refresh() {
     const stored = await storedRoms(ids, roms);
@@ -210,6 +223,7 @@ function setupDownload(article) {
     }
 
     try {
+      const filename = romFilename(response);
       const patch = new Uint8Array(await response.arrayBuffer());
       const rom = applyIps(new Uint8Array(stored[BASE_ROM].bytes), patch);
       download(rom, filename);
@@ -229,7 +243,6 @@ function setupSummary(form) {
   if (!settings) return;
   const name = form.querySelector("#download-name");
   const clubs = [...form.querySelectorAll('input[name="clubs"]:not([disabled])')];
-  const bgm = form.querySelector('input[name="bgm"][type="checkbox"]');
   const max = Number(settings.dataset.clubsMax);
   const show = (field, text) => {
     for (const value of settings.querySelectorAll(`[data-summary="${field}"]`)) {
@@ -245,9 +258,12 @@ function setupSummary(form) {
       show("clubs", count);
       settings.dataset.overMax = String(count > max);
     }
-    const music = settings.querySelector('[data-summary="bgm"]');
-    if (music && bgm)
-      music.textContent = bgm.checked ? music.dataset.on : music.dataset.off;
+    for (const field of ["bgm", "always_jingles"]) {
+      const box = form.querySelector(`input[name="${field}"][type="checkbox"]`);
+      const value = settings.querySelector(`[data-summary="${field}"]`);
+      if (box && value)
+        value.textContent = box.checked ? value.dataset.on : value.dataset.off;
+    }
     for (const field of ["swing", "putt", "spin"]) {
       const select = form.querySelector(`select[name="${field}"]`);
       if (select) show(field, select.selectedOptions[0].textContent.trim());

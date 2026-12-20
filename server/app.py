@@ -80,8 +80,8 @@ UNMATCHED = "unmatched"
 MACHINE_SUFFIXES = (".json", ".ips")
 
 SESSION_COOKIE = "golf_session"
-#: seconds a sign-in lasts
-SESSION_MAX_AGE = 30 * 24 * 60 * 60
+#: seconds a sign-in lasts from the last visit that renewed it (`current_user`)
+SESSION_MAX_AGE = 365 * 24 * 60 * 60
 
 log = logging.getLogger(__name__)
 
@@ -337,6 +337,7 @@ def create_app(
         return {
             "user": current_user(request),
             "sign_in_enabled": config.sign_in_enabled,
+            "discord_invite_enabled": config.discord_invite_enabled,
             "return_path": "/" if path.startswith("/auth/") else here,
             "content_pages": pages.listed,
             "site_version": site_version,

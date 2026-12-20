@@ -19,8 +19,8 @@ With the hole list trimmed to one of its 18 slots:
 {
   "schema": 8,
   "generator_version": 6,
-  "build_version": 9,
-  "finish_abi_version": 2,
+  "build_version": 13,
+  "finish_abi_version": 3,
   "catalog_version": 1,
   "curation_stamp": "f640f8d1…",
   "request": {"constraints": [{"rule": "natural_par"}, {"rule": "expert_cap", "per_nine": 1}],
@@ -117,7 +117,11 @@ strictly, and a stored seed's is read tolerantly (**Reading stored manifests**, 
 | 5 | 7 | 2 | The unfinished stack adds `swing_speed_hud`, which shows the swing speed (S/M/F) beside the club on the swing view HUD (`docs/swing_speed_hud.md`). |
 | 6 | 8 | 2 | `course` gains `dress_color` and `signpost_color`, which the unfinished stack's new `peach_dress` and `signpost_color` steps write. The stack also adds `course_intro_sky`, Mario Open's sky over the course name on the course intro scene, in every seed (ADR 0019). |
 | 7 | 9 | 2 | `course` gains `roof_color`, which the unfinished stack's new `clubhouse_roof` step writes, with a fix for one roof tile drawn in the wrong subpalette (`docs/cutscene_sprites.md`). The stack also adds `hud_course_abbrev`, which shows RC (Random Course) in place of the course's two letters on the in-game HUD (`docs/hud_course_abbrev.md`). Schema 7 is the last whose `include` may name `community`. |
-| 8 | 9 | 2 | `settings`' `sources` may name `community`, and its `include` names only `derived`: community holes are a source beside the two ROMs (ADR 0044). The unfinished buildchain is unchanged. This is the current schema and unfinished buildchain. |
+| 8 | 9 | 2 | `settings`' `sources` may name `community`, and its `include` names only `derived`: community holes are a source beside the two ROMs (ADR 0044). The unfinished buildchain is unchanged. |
+| 8 | 10 | 2 | The unfinished stack adds `peach_eyes`, which gives Peach's irises a color of their own (`$21`, the same in every seed) in place of her hair's in the putting view (`docs/putting_view.md`). A ball coming to rest on a green already in view flashes the flag pink for one frame. |
+| 8 | 11 | 2 | `peach_eyes` hides the flag before it changes the flag's palette, which removes the pink flash. |
+| 8 | 12 | 2 | `peach_dress` also colors her dress on the interrupt-play prompt (Start during a shot), which was pink in every seed. |
+| 8 | 13 | 3 | The unfinished stack adds `bgm_off`, which makes BGM off silence all the music instead of the course theme alone, and which holds the byte the finisher changes to keep the jingles (ADR 0051, `docs/music_format.md`, **BGM off**). This is the current schema and unfinished buildchain. |
 
 Every stored seed of these schemas is read as described below, and finishes through the
 ABI its row names. None is rebuilt.
@@ -272,7 +276,7 @@ hole's `over_par` in `data/difficulty/holes.json` over 3,000 seeds a cap
 | `clubs` | Copied from the settings |
 | `magic_words` | Three words for the title menus, the scorecard title and the seed page |
 | `sram_magic` | The 16-bit value that marks a save as this seed's, neither byte `$00` or `$FF` |
-| `dress_color` | Peach's dress in the putting view, an NES color from `DRESS_COLOR_FAMILIES` (`golf/core/patches/peach_dress.py`) |
+| `dress_color` | Peach's dress in the putting view and on the interrupt-play prompt, an NES color from `DRESS_COLOR_FAMILIES` (`golf/core/patches/peach_dress.py`) |
 | `signpost_color` | The brick behind the signpost's banner, an NES color from `SIGNPOST_COLOR_FAMILIES` (`golf/core/patches/signpost_color.py`) |
 | `roof_color` | The club house roof in the walk-out scene, an NES color from `ROOF_COLORS` (`golf/core/patches/clubhouse_roof.py`) |
 
@@ -516,7 +520,7 @@ golf-randomize show demo.json
   stage, which is what the site stores. `--credentials` finishes signed in with a
   `golf-qr-credentials` file.
 - Finishing takes the new-save defaults from `--name` (default `MARIO`), `--clubs` (default
-  the vanilla bag) and `--no-bgm`, and refuses a bag the manifest's club rules forbid.
+  the vanilla bag), `--no-bgm` and `--always-jingles`, and refuses a bag the manifest's club rules forbid.
 - `-o` writes the ROM (default the manifest's path with `.nes`, unless `--ips` is given);
   `--ips` writes the IPS from the vanilla ROM to the stage built.
 - `--catalog`, `--curation` and `--holes` point at a catalog index, curation file or hole

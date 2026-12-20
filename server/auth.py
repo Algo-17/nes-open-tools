@@ -2,8 +2,8 @@
 
 Discord sign-in is the authorization code flow with the `identify` scope, two calls and
 no library: exchange the code for a token, read `/users/@me` with it, and throw the token
-away. The session cookie holds only the signed-in user's `users.id`, plus the OAuth
-`state` and return path while a sign-in is under way. See docs/randomizer_devplan.md,
+away. The session cookie holds only the signed-in user's `users.id` and when it was last
+renewed, plus the OAuth `state` and return path while a sign-in is under way. See docs/randomizer_devplan.md,
 "Users and access".
 """
 
@@ -25,6 +25,10 @@ TIMEOUT_SECONDS = 10.0
 
 #: the session key holding the signed-in user's users.id
 SESSION_USER = "user_id"
+#: the session key holding when the cookie was last issued, in Unix seconds
+SESSION_RENEWED = "renewed"
+#: seconds before a visit issues a signed-in player's cookie again
+RENEW_SECONDS = 24 * 60 * 60
 #: session keys held between /auth/login and /auth/callback
 SESSION_STATE = "oauth_state"
 SESSION_NEXT = "next"
@@ -131,7 +135,12 @@ def safe_next(value: str | None) -> str:
 
 
 def current_user(request: Request) -> User | None:
-    """The signed-in user, loaded once per request. A session naming a missing user is cleared."""
+    """The signed-in user, loaded once per request. A session naming a missing user is cleared.
+
+    Starlette sends the session cookie only when the session changes, so a sign-in would
+    end a fixed time after it began, however often the player visits. This renews it, at
+    most once a day.
+    """
     if hasattr(request.state, "current_user"):
         return request.state.current_user
     user = None
@@ -141,11 +150,21 @@ def current_user(request: Request) -> User | None:
         user = load_user(db, user_id)
         if user is None:
             request.session.clear()
+        else:
+            _renew_session(request)
     request.state.current_user = user
     return user
+
+
+def _renew_session(request: Request) -> None:
+    now = int(request.app.state.clock().timestamp())
+    renewed = request.session.get(SESSION_RENEWED)
+    if not isinstance(renewed, int) or now - renewed >= RENEW_SECONDS:
+        request.session[SESSION_RENEWED] = now
 
 
 def start_session(request: Request, user: User) -> None:
     """Sign the browser in as `user`, dropping whatever the session held before."""
     request.session.clear()
     request.session[SESSION_USER] = user.id
+    _renew_session(request)

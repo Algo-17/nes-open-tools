@@ -1,6 +1,7 @@
 """
-Reading net scores (docs/competitive/design.md, Formats): Stableford points, match play,
-skins and the standing, and a daily's results from its field's cards.
+Reading a field's scores (docs/competitive/design.md, Formats): Stableford points, match
+play, skins and the standing, all net, and gross stroke play (ADR 0047); and a daily's
+results from its field's cards.
 
 Each format is a function of the field's scores, so one can be added without touching
 the others. Players are any hashable keys.
@@ -11,7 +12,7 @@ from dataclasses import dataclass
 from itertools import combinations
 
 from .handicap import match_strokes
-from .rules import MATCHES, SKINS, STANDING, DailyRules
+from .rules import GROSS, MATCHES, SKINS, STANDING, DailyRules
 
 
 def stableford(
@@ -95,12 +96,22 @@ def countback_key(points: Sequence[int], stretches: Sequence[int]) -> tuple[int,
 def standing[P: Hashable](
     points: Mapping[P, Sequence[int]], countback: Sequence[int]
 ) -> dict[P, int]:
-    """Each player's position by Stableford points, ties broken by countback; players
-    still tied share the position, and the next takes the place after them."""
+    """Each player's position by Stableford points, ties broken by countback when
+    `countback` names any stretches; players still tied share the position, and the
+    next takes the place after them."""
     keys = {p: countback_key(pts, countback) for p, pts in points.items()}
     return {
         p: 1 + sum(other > key for other in keys.values()) for p, key in keys.items()
     }
+
+
+def stroke_play[P: Hashable](
+    strokes: Mapping[P, Sequence[int]], countback: Sequence[int]
+) -> dict[P, int]:
+    """Each player's position by total strokes, fewest first, ties broken by countback
+    on the fewest strokes over the last `countback` holes in turn, when it names any;
+    players still tied share the position, as in the `standing`."""
+    return standing({p: [-s for s in ss] for p, ss in strokes.items()}, countback)
 
 
 def skin_holes[P: Hashable](
@@ -155,6 +166,10 @@ class PlayerResult:
     position: int
     skins: int
     won: bool
+    strokes: int
+    #: None on a day whose rules do not list gross stroke play
+    gross_position: int | None
+    gross_won: bool | None
 
 
 @dataclass(frozen=True)
@@ -191,8 +206,8 @@ class DayResults:
 def day_results(
     cards: Sequence[FieldCard], stroke_indexes: Sequence[int], rules: DailyRules
 ) -> DayResults:
-    """A daily's results under each of its formats. The day is won, and skins are won,
-    only in a field of at least `rules.min_field`. A match plays all 18 holes, the weaker
+    """A daily's results under each of its formats. The day, low gross and skins are
+    won only in a field of at least `rules.min_field`. A match plays all 18 holes, the weaker
     player receiving the difference of the two daily handicaps by stroke index, and is
     decided once a player leads by more holes than are left."""
     big_enough = len(cards) >= rules.min_field
@@ -200,6 +215,11 @@ def day_results(
         standing({c.player: c.points for c in cards}, rules.countback)
         if STANDING in rules.formats
         else {}
+    )
+    gross = (
+        stroke_play({c.player: c.strokes for c in cards}, rules.countback)
+        if GROSS in rules.formats
+        else None
     )
     won_skins = (
         skins({c.player: c.nets for c in cards}, rules.skins_carryover)
@@ -212,6 +232,9 @@ def day_results(
             position=positions.get(c.player, 0),
             skins=won_skins.get(c.player, 0),
             won=big_enough and positions.get(c.player) == 1,
+            strokes=sum(c.strokes),
+            gross_position=None if gross is None else gross[c.player],
+            gross_won=None if gross is None else big_enough and gross[c.player] == 1,
         )
         for c in cards
     }

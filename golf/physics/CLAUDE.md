@@ -5,9 +5,10 @@ it matches the ROM register for register, frame for frame. `docs/shot_physics.md
 how a shot works; `docs/hole_difficulty.md` is what the model is for and what
 comes next; ADR 0011 is why it is an exact port.
 
-The model is of the vanilla ROM. Randomizer seeds carry `wind_fix`
-(`golf/core/patches/wind_fix.py`), which changes the cos lookup `ApplyWindEffect` uses, so
-the model's wind is wrong for eight directions on those ROMs (`docs/shot_physics.md`,
+The model is of the ROM it is given. Randomizer seeds carry `wind_fix`
+(`golf/core/patches/wind_fix.py`), which changes the cos lookup `ApplyWindEffect` uses;
+`PhysicsTables` reads which lookup the ROM has, so build the tables from a ROM with the
+patch (applied in memory is enough) to model a seed's wind (`docs/shot_physics.md`,
 **Eight wind directions are distorted**).
 
 ## Tests
@@ -67,6 +68,19 @@ seconds). It shares flights only between starts on whole pixels, and plays a sta
 fractions alone. It depends on knowing which parts of a frame read the ground and which
 registers the probe writes, so a change to `ShotInFlight` or `Ball.observe` that adds one
 must be mirrored there.
+
+## Native difficulty solver
+
+`golf/difficulty/native/src/physics.rs` batches calm shots through the solver's
+shot-to-rest path. It uses the tables and terrain supplied by Python and
+compares final positions, lies, drops and cup results against `simulate` in
+`tests/integration/test_difficulty_native_rom.py`. The two must match exactly
+(ADR 0050). Mirror changes to the
+solver's physics in that backend and run those comparisons along with the ROM
+tests. The Python model supplies the full frame trace. Scene collisions are
+checked against shots played through the ROM in
+`tests/physics/test_scene_builder_rom.py`; the solver's optional scene
+cache is in `golf/difficulty/shot_scenes.py`.
 
 ## Rules for new code here
 

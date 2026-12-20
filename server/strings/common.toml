@@ -61,3 +61,7 @@ text = "Sign Out"
 [footer.affiliation]
 note = "trademark and affiliation disclaimer shown at the bottom of every player-facing page"
 text = "NES and Mario are trademarks of Nintendo. This is an unofficial fan project with no affiliation with, or endorsement by, Nintendo."
+
+[footer.discord]
+note = "plain: link in the footer of every player-facing page, beside the affiliation line, to the community Discord server (through /discord, which redirects to its invite); shown only when an invite is configured"
+text = "Join us on Discord"

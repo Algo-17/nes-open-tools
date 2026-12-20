@@ -141,7 +141,7 @@ scan, behind the scan rate limit. Ordinary ROMs are unchanged.
   name. The parts that differ between pairs come first, so they survive an Everdrive
   N8's file list cutting long names short; the N8's bottom bar shows the whole name of the
   selected file. `hosted_download_stem` sits beside `download_stem` in `server/views.py`,
-  and the hosting page passes it to `download.js` as `data-filename` and shows it beside
+  the download response carries it to `download.js`, and the hosting page shows it beside
   the claimants.
 - **Host this seed again.** The hosting page has a button that creates the next hosted
   ROM of the same seed, posting to the create route, so the next pair needs no pasted

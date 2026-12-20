@@ -36,9 +36,20 @@
   {% endif %}
 {% endmacro %}
 
-{% macro play_button(daily) %}
+{# An open daily's way to its seed page: to play it, or once the viewer has a card on it,
+   to see its results. Solid is for playing, an outline for looking. #}
+{% macro play_button(daily, card) %}
   <p class="daily-seed-play">
-    <a href="/h/{{ daily.seed_id }}" role="button">{{ t("home.daily.play") }}</a>
+    {% if card %}
+      <a href="/h/{{ daily.seed_id }}"
+         role="button"
+         class="outline"
+         data-action="results">{{ t("home.daily.results") }}</a>
+    {% else %}
+      <a href="/h/{{ daily.seed_id }}"
+         role="button"
+         data-action="play">{{ t("home.daily.play") }}</a>
+    {% endif %}
   </p>
 {% endmacro %}
 {% block content %}
@@ -49,13 +60,29 @@
 
   <p>{{ t("home.about") }}</p>
 
+  {# the community Discord, then the newest update, as chips on one row #}
+  {% if discord_invite_enabled or latest_update %}
+    <div class="home-chips">
+      {% if discord_invite_enabled %}
+        <p class="discord-invite">
+          <a href="/discord">{{ t("home.discord") }}</a>
+        </p>
+      {% endif %}
+      {% if latest_update %}
+        <p class="latest-update">
+          <a href="/pages/{{ latest_update_page }}#{{ latest_update.slug }}">{{ t("home.latest_update", summary=latest_update.summary, version=latest_update.title, date=latest_update.date | calendar_date) }}</a>
+        </p>
+      {% endif %}
+    </div>
+  {% endif %}
+
   {% if daily %}
     <article class="daily-seed" data-day="{{ daily.day.isoformat() }}">
       {{ daily_header(daily, t("home.daily.heading")) }}
       {{ daily_theme.description_paragraph(daily.theme) }}
       {{ open_facts(daily) }}
       {{ your_round(daily_card) }}
-      {{ play_button(daily) }}
+      {{ play_button(daily, daily_card) }}
     </article>
   {% endif %}
 
@@ -95,19 +122,16 @@
       {% endif %}
       {{ your_round(previous_card) }}
       {% if previous_open %}
-        {{ play_button(previous_daily) }}
+        {{ play_button(previous_daily, previous_card) }}
       {% else %}
         <p class="daily-seed-results">
-          <a href="/h/{{ previous_daily.seed_id }}">{{ t("home.yesterday.results") }}</a>
+          <a href="/h/{{ previous_daily.seed_id }}"
+             role="button"
+             class="outline"
+             data-action="results">{{ t("home.yesterday.results") }}</a>
         </p>
       {% endif %}
     </article>
-  {% endif %}
-
-  {% if latest_update %}
-    <p class="latest-update">
-      <a href="/pages/{{ latest_update_page }}#{{ latest_update.slug }}">{{ t("home.latest_update", summary=latest_update.summary, version=latest_update.title, date=latest_update.date | calendar_date) }}</a>
-    </p>
   {% endif %}
 
   <ol class="grid steps" role="list">

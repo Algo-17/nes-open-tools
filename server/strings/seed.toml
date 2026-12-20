@@ -82,7 +82,7 @@ note = "plain: link after seed.download.guest_notice; signs in with Discord and 
 text = "Sign in here"
 
 [seed.download.summary]
-note = "summary line of the collapsed download settings, click to open them; what the ROM will be patched with: {name} player name, {clubs} bag size with the putter, {bgm} seed.download.bgm.* word, {swing} and {putt} seed.download.speed.* words, {spin} a seed.download.spin.* word; starts from the player's saved settings"
+note = "summary line of the collapsed download settings, click to open them; what the ROM will be patched with: {name} player name, {clubs} bag size with the putter, {bgm} seed.download.bgm.on or .off, then seed.download.bgm.jingles when that switch is on, {swing} and {putt} seed.download.speed.* words, {spin} a seed.download.spin.* word; starts from the player's saved settings"
 text = """
 Name: {name}, {clubs} clubs, BGM: {bgm}, Swing: {swing}, Putt: {putt}, Spin: {spin}
 """
@@ -131,8 +131,12 @@ note = "legend over the new-save option controls: music, and on newer seeds swin
 text = "Player Options"
 
 [seed.download.bgm_label]
-note = "label beside the music switch; on plays course music; what a new save starts with"
-text = "Course Background Music"
+note = "label beside the music switch; on plays all the music, off none of it (on older seeds off mutes only the course theme); what a new save starts with, the game's OPTIONS screen can still change it"
+text = "Background Music"
+
+[seed.download.always_jingles_label]
+note = "label beside the switch under seed.download.bgm_label; newer seeds only; on keeps the short one-off tunes (club house walk-out, hole results) while music is off in the game; off means silence"
+text = "Always play jingles"
 
 [seed.download.swing_label]
 note = "label over the swing speed default select; the speed each full shot starts at"
@@ -160,6 +164,10 @@ text = "On"
 [seed.download.bgm.off]
 note = "plain: music off, as a value in seed.download.summary"
 text = "Off"
+
+[seed.download.bgm.jingles]
+note = "plain: follows seed.download.bgm.on or .off and a space in the summary, only when the always play jingles switch is on"
+text = "(Always play jingles)"
 
 [seed.download.speed.off]
 note = "plain: select option and summary value; no default, each shot keeps the speed last chosen; the game's own behavior"
@@ -287,6 +295,13 @@ Couldn't verify ROM file(s): {roms}
 note = "download request refused because an administrator withdrew this seed; can appear on an older cached copy of the seed page"
 text = "Download failed because this seed has been withdrawn."
 
+[seed.download.status.refused.signed_out]
+note = "download refused, the page was opened signed in but the player has since been signed out; {next} this seed page's path, for the sign-in link to come back to"
+text = """
+Error: Your browser has signed you out of the site, possibly unintentionally.
+<a href="/auth/login?next={next}">Sign in again</a> before downloading.
+"""
+
 [seed.download.status.refused.unavailable]
 note = "download refused, the server can't build ROMs right now; try later"
 text = """
@@ -356,11 +371,11 @@ text = "Totals"
 # Recorded rounds: every round scanned from this seed's ROMs, fewest strokes first.
 
 [seed.rounds.heading]
-note = "h2 over the rounds section while no round has been submitted for this seed, above seed.rounds.none; seed.rounds.heading_count replaces it once there are rounds"
+note = "h2 over the rounds section while no round has been submitted for this seed, above seed.rounds.none, even on an open daily; seed.rounds.heading_count replaces it once there are rounds"
 text = "Completed Rounds"
 
 [seed.rounds.heading_count]
-note = "h2 summary of the collapsible card holding the rounds table; collapsed until the viewer has submitted a round of their own, so scores aren't spoiled before playing; {count} rounds submitted, at least 1"
+note = "h2 summary of the collapsible card holding the rounds table; collapsed until the viewer has submitted a round of their own, so scores aren't spoiled before playing; also the h2 over seed.rounds.hidden_daily on an open daily; {count} rounds submitted, at least 1"
 text = "Completed Rounds ({count})"
 
 [seed.rounds.hole]
@@ -437,7 +452,7 @@ text = "Par 3 Course"
 
 [seed.details.mode_vanilla_course]
 note = "mode row value; one cartridge course as it is; {course} its name, {rom} its ROM title"
-text = "Vanilla"
+text = "Vanilla - {rom}: {course}"
 
 [seed.details.sources]
 note = "settings row label; where the holes were drawn from (ROM titles follow, and the community entry when chosen)"
@@ -580,7 +595,7 @@ note = "link from a daily's seed page to the calendar of dailies, at its month"
 text = "Calendar"
 
 [seed.rounds.hidden_daily]
-note = "in place of the rounds table while a daily is open, to a viewer who has not recorded a round on it: scores show once they submit their own"
+note = "in place of the rounds table while a daily is open and has rounds, to a viewer who has not recorded a round on it, under seed.rounds.heading_count: scores show once they submit their own"
 text = "This is an official Daily Seed, so scorecards are hidden until you've submitted one yourself."
 
 [seed.rating.course]
@@ -608,11 +623,11 @@ note = "h3 over the standing table, beside the viewer's matches"
 text = "Standings (Net Stableford)"
 
 [seed.results.position]
-note = "results column header; a player's position in the day's standing by Stableford points"
+note = "results column header, in the standing and the gross standing; a player's position in it (by Stableford points, or by strokes)"
 text = "Pos"
 
 [seed.results.position_shared]
-note = "a position shared by players still tied after countback; value position (e.g. 2, golf writes T2)"
+note = "a position shared by tied players (after countback, on older days); value position (e.g. 2, golf writes T2); also in round.net.position"
 text = "T{position}"
 
 [seed.results.player]
@@ -620,10 +635,12 @@ note = "results and skins list column header; the player's name (in the standing
 text = "Player"
 
 [seed.results.winner]
-note = "marker beside the day's winner (or each of them, when tied after countback)"
+note = "marker beside the day's winner (or each of them, when tied after countback), once the day has closed; while it is open, seed.results.leader"
 text = "Winner!"
 
-
+[seed.results.leader]
+note = "marker beside whoever leads the day's standing (or each of them, when tied) while the day is still open and the lead can change; once it closes, seed.results.winner"
+text = "Leader"
 
 [seed.results.points]
 note = "results column header; Stableford points, which decide the standing"
@@ -633,12 +650,9 @@ text = "Pts"
 note = "results column header, in the standing and the skins list; skins won (carried skins included)"
 text = "Skins"
 
-
-
 [seed.results.your_matches]
 note = "h3 over the viewer's own matches against each other player in the field"
 text = "Your Matches (Net Match Play)"
-
 
 [seed.results.opponent]
 note = "matches column header; the other player (after 'vs'), linking to their round"
@@ -647,6 +661,22 @@ text = "Opponent"
 [seed.results.match_result]
 note = "matches column header; the match's result from the viewer's side, in golf notation (W 7&6, L 2 down, Halved), linking to the match's card"
 text = "Result"
+
+[seed.results.gross]
+note = "h3 over the gross standing, beside the standing: who shot the fewest strokes, ties broken by countback over the last 9, 6, 3 and 1 holes; never decides the day"
+text = "Standings (Gross)"
+
+[seed.results.gross_winner]
+note = "marker beside low gross's winner in the gross standing (or each of them, when tied after countback), in a field of at least 2; not the day's winner"
+text = "Low Gross"
+
+[seed.results.strokes]
+note = "gross standing column header; the round's total strokes, which decide it"
+text = "Strokes"
+
+[seed.results.to_par]
+note = "gross standing column header; the total against the seed's par, as +2, E or -1"
+text = "To Par"
 
 [seed.results.skins_heading]
 note = "summary of the collapsed list of who won each hole's skins; a down arrow marks a tied hole whose skin carried to the next"

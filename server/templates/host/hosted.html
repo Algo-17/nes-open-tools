@@ -98,8 +98,7 @@
   {% if can_download %}
     <article class="download"
              data-state="checking"
-             data-required-roms="{{ required_roms | map(attribute='id') | join(' ') }}"
-             data-filename="{{ filename }}">
+             data-required-roms="{{ required_roms | map(attribute='id') | join(' ') }}">
       <p>Downloads as <code data-filename>{{ filename }}</code></p>
       <noscript>
         <p><mark>Downloading needs JavaScript.</mark></p>

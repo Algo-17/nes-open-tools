@@ -1,5 +1,6 @@
 """`server/routes/seed_pages.py`: the seed page and its manifest."""
 
+import html
 import json
 import re
 
@@ -34,8 +35,8 @@ def test_the_seed_page_shows_the_course(client, fake_builder, catalog):
     assert response.status_code == 200
     page = response.text
     assert " ".join(manifest.course.magic_words) in page
-    codes = re.findall(r"<code>([^<]+)</code>", page)
-    assert codes == [str(slot.id) for slot in manifest.course.holes]
+    ids = re.findall(r'<td data-hole-id="([^"]+)">', page)
+    assert ids == [str(slot.id) for slot in manifest.course.holes]
     yards = sum(catalog[slot.id].distance for slot in manifest.course.holes)
     assert f'<td class="num">{manifest.course.par}</td>' in page
     assert f'<td class="num">{yards}</td>' in page
@@ -267,7 +268,6 @@ def test_the_seed_page_offers_the_download_form(client):
     ]
     assert 'data-state="checking"' in article
     assert f'data-required-roms="{US_ROM}"' in article
-    assert f'data-filename="notgr_par72_{seed_id}.nes"' in article
     assert f'action="/h/{seed_id}/patch.ips"' in article
     assert re.search(r'name="player_name"\s+value="MARIO"\s+maxlength="10"', article)
     assert article.count('name="clubs"') == 15
@@ -306,6 +306,9 @@ def test_the_seed_page_tells_only_signed_out_players_the_rom_is_a_guest_rom(
     assert "seed.download.guest_notice" in signed_out
     assert f'href="/auth/login?next=/h/{seed_id}"' in signed_out
     assert "seed.download.guest_notice" not in signed_in
+    # what lets the server refuse a download after this page's player is signed out
+    assert 'name="signed_in"' not in signed_out
+    assert 'name="signed_in"' in signed_in
 
 
 def test_the_seed_page_has_no_guest_notice_without_sign_in(unwritten_client):
@@ -419,6 +422,9 @@ def test_the_download_settings_start_collapsed_under_a_summary(client):
     assert '<mark class="download-over-max">' in article
     assert '<input type="hidden" name="bgm" value="off">' in article
     assert re.search(r'name="bgm"\s+value="on"\s+role="switch"\s+checked', article)
+    jingles = re.search(r'<input[^>]*name="always_jingles"[^>]*>', article)
+    assert jingles is not None
+    assert "checked" not in jingles.group()
     for field, count in (("swing", 4), ("putt", 4), ("spin", 6)):
         start = article.index(f'<select name="{field}">')
         select = article[start : article.index("</select>", start)]
@@ -453,13 +459,20 @@ def test_an_abi_one_seed_offers_bgm_but_no_swing_putt_or_spin(
         article = download_article(test_client.get(f"/h/{seed_id}").text)
         assert set(summary_values(article)) == {"name", "clubs", "bgm"}
         assert 'name="bgm"' in article
-        for field in ("swing", "putt", "spin"):
+        for field in ("swing", "putt", "spin", "always_jingles"):
             assert f'name="{field}"' not in article
 
         assert post_download(test_client, seed_id).status_code == 200
         response = post_download(test_client, seed_id, extra={"spin": "back1"})
         assert response.status_code == 400
         assert response.json() == {"error": "invalid", "values": {"field": "spin"}}
+        jingles = {"always_jingles": "on"}
+        response = post_download(test_client, seed_id, extra=jingles)
+        assert response.status_code == 400
+        assert response.json() == {
+            "error": "invalid",
+            "values": {"field": "always_jingles"},
+        }
 
 
 def test_the_hole_table_marks_its_source_column_and_a_community_holes_author(client):
@@ -487,3 +500,65 @@ def test_the_hole_table_marks_its_source_column_and_a_community_holes_author(cli
         ).fetchone()
     assert community >= 1
     assert table.count('class="hole-author"') == community
+
+
+def test_a_named_hole_shows_its_name_alone_and_an_unnamed_one_its_id(client, curation):
+    seed_id = generate_seed(client)
+    named = next(
+        lineage
+        for lineage, record in curation.holes.items()
+        if record.display_name is not None
+    )
+    with app_state(client).db.transaction() as conn:
+        conn.execute(
+            "UPDATE seed_holes SET hole_id = ? WHERE seed_id = ? AND position = 1",
+            (named, seed_id),
+        )
+        conn.execute(
+            "UPDATE seed_holes SET hole_id = 'nes_us/02' WHERE seed_id = ?"
+            " AND position = 2",
+            (seed_id,),
+        )
+    page = client.get(f"/h/{seed_id}").text
+    cells = dict(re.findall(r'<td data-hole-id="([^"]+)">(.*?)</td>', page, re.S))
+    name = curation.for_hole(named).display_name
+    assert cells[named].strip().startswith(html.escape(name))
+    assert "<code>" not in cells[named]
+    assert "<code>nes_us/02</code>" in cells["nes_us/02"]
+
+
+def test_the_summary_marks_the_jingles_only_where_the_seed_has_the_switch(
+    catalog, curation, tmp_path
+):
+    builder = FakeBuilder(catalog, curation, HoleStore(), tmp_path / "unused.nes")
+    with app_client(builder=builder) as test_client:
+        current = test_client.get(f"/h/{generate_seed(test_client)}").text
+        post_download(
+            test_client, generate_seed(test_client), extra={"always_jingles": "on"}
+        )
+        chosen = test_client.get(f"/h/{generate_seed(test_client)}").text
+        seed_id = generate_seed(test_client)
+        with app_state(test_client).db.transaction() as conn:
+            conn.execute(
+                "UPDATE seeds SET finish_abi_version = 2,"
+                " manifest = json_set(manifest, '$.finish_abi_version', 2)"
+                " WHERE id = ?",
+                (seed_id,),
+            )
+        abi_two = test_client.get(f"/h/{seed_id}").text
+    marker = re.search(
+        r'data-summary="always_jingles"\s+data-on="( [^"]+)"\s+data-off="">([^<]*)<',
+        summary_of(chosen),
+    )
+    assert marker is not None
+    assert marker.group(2) == marker.group(1)
+    assert summary_values(download_article(current))["always_jingles"] == [""]
+    assert "always_jingles" not in summary_of(abi_two)
+    assert "spin" in summary_of(abi_two)
+    assert 'name="always_jingles"' not in abi_two
+    assert '<select name="spin">' in abi_two
+
+
+def summary_of(page: str) -> str:
+    article = download_article(page)
+    return article[article.index("<summary>") : article.index("</summary>")]

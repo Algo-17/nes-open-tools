@@ -20,8 +20,24 @@ header nav {
 }
 
 /* The site name holds the left; the links and sign-in state share the right. */
-header nav ul:first-of-type {
+header nav > ul:first-of-type {
   margin-right: auto;
+}
+
+/* The links and the sign-in state are one box, so on a screen too narrow for the whole
+   nav in one row they wrap under the site name together, rather than the sign-in state
+   wrapping alone. Only a screen too narrow for the box in a row of its own wraps it
+   within. Pico pulls the last list in its parent out to the right edge; the box keeps
+   the sign-in state where it sat as the nav's own child. */
+header nav .nav-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--pico-spacing);
+}
+
+header nav .nav-group > ul:last-of-type {
+  margin-right: 0;
 }
 
 /* The site name is the link home, looking like plain text in every link state. Pico's
@@ -78,8 +94,7 @@ header nav ul.nav-menu {
     flex-wrap: nowrap;
   }
 
-  header nav > ul.nav-links,
-  header nav > ul.account {
+  header nav > .nav-group {
     display: none;
   }
 
@@ -175,16 +190,18 @@ header nav .nav-menu-panel ul.account {
   justify-content: space-between;
   align-items: center;
   margin-top: calc(var(--pico-spacing) * 0.5);
+  padding-top: calc(var(--pico-spacing) * 0.5);
   border-top: var(--pico-border-width) solid var(--pico-muted-border-color);
 }
 
-/* Sign-in state at the end of the nav. The sign-out button is a form so it can POST, sized
-   to sit in line with the links. */
+/* Sign-in state at the end of the nav. Sign In is a link and Sign Out a form so it can
+   POST, both buttons sized to sit in line with the links. */
 header nav ul.account form {
   margin: 0;
 }
 
-header nav ul.account button {
+header nav ul.account button,
+header nav ul.account a[role="button"] {
   margin: 0;
   padding: calc(var(--pico-nav-link-spacing-vertical) * 0.5)
     var(--pico-nav-link-spacing-horizontal);
@@ -295,9 +312,21 @@ article.rom:not([data-state="stored"]) > footer {
   display: none;
 }
 
-/* Home page: the newest update, a quiet chip linking to its card on the Updates page
-   (ADR 0031), muted until hovered so it doesn't compete with the heading. */
-main p.latest-update a {
+/* Home page chips, on one row under the about paragraph, above the dailies: the community Discord, and the newest
+   update, linking to its card on the Updates page (ADR 0031); quiet and muted until
+   hovered, so they don't compete with the heading. */
+main .home-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--pico-spacing) * 0.5);
+  margin-bottom: var(--pico-typography-spacing-vertical);
+}
+
+main .home-chips > p {
+  margin: 0;
+}
+
+main p:is(.latest-update, .discord-invite) a {
   display: inline-block;
   padding: 0.15rem 0.75rem;
   font-size: 0.875em;
@@ -307,7 +336,7 @@ main p.latest-update a {
   text-decoration: none;
 }
 
-main p.latest-update a:is(:hover, :focus-visible) {
+main p:is(.latest-update, .discord-invite) a:is(:hover, :focus-visible) {
   color: var(--pico-primary);
   border-color: var(--pico-primary);
 }
@@ -1034,16 +1063,28 @@ article.daily-results tr[data-viewer] > :first-child {
   box-shadow: inset 3px 0 var(--pico-primary);
 }
 
-article.daily-results .points {
+article.daily-results .points,
+article.daily-results table.gross .total {
   font-weight: 600;
 }
 
-/* Two columns, the standing beside the viewer's matches, side by side on a wide screen;
-   each scrolls sideways inside its column rather than widening it. */
+/* Half Pico's padding beside each cell, so the standing and the gross standing fit side
+   by side on a desktop without scrolling. */
+article.daily-results table :is(th, td) {
+  padding-inline: calc(var(--pico-spacing) / 2);
+}
+
+/* At most two columns on a wide screen, one on a narrow one: the standing beside the
+   gross standing, the viewer's matches on the row below. Each table scrolls sideways
+   inside its column rather than widening it. */
 article.daily-results .results-columns {
+  --results-gap: calc(var(--pico-spacing) * 2);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  column-gap: calc(var(--pico-spacing) * 2);
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(max(18rem, calc((100% - var(--results-gap)) / 2)), 1fr)
+    );
+  column-gap: var(--results-gap);
 }
 
 article.daily-results .results-columns > * {

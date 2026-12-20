@@ -8,10 +8,18 @@
 {% macro summary_value(field, value) -%}
   <span data-summary="{{ field }}">{{ value }}</span>
 {%- endmacro %}
-{% macro bgm_summary(on) -%}
+{# the music word, with the jingles marker after it on a seed that has that switch; the
+   marker's text carries its own leading space, so nothing shows while it is off #}
+{% macro bgm_summary(state, always_jingles) -%}
   <span data-summary="bgm"
         data-on="{{ t_plain('seed.download.bgm.on') }}"
-        data-off="{{ t_plain('seed.download.bgm.off') }}">{{ controls.bgm_label(on) }}</span>
+        data-off="{{ t_plain('seed.download.bgm.off') }}">{{ controls.bgm_label(state.bgm) }}</span>
+  {%- if always_jingles -%}
+    {%- set marker = " " ~ t_plain("seed.download.bgm.jingles") -%}
+    <span data-summary="always_jingles" data-on="{{ marker }}" data-off="">
+      {%- if state.always_jingles %}{{ marker }}{% endif -%}
+    </span>
+  {%- endif -%}
 {%- endmacro %}
 {% block title %}{{ t_plain("seed.page_title", words=seed.magic_words|join(" ")) }}{% endblock %}
 {# the course and never its rounds: scores are a spoiler, and a chat keeps a card long after #}
@@ -93,7 +101,7 @@
     </div>
   </article>
 
-  {% if results %}{{ daily_results.results_article(results, viewer_id) }}{% endif %}
+  {% if results %}{{ daily_results.results_article(results, viewer_id, results_closed) }}{% endif %}
 
   {% set download = seed.download %}
   <section>
@@ -105,8 +113,7 @@
     {% else %}
       <article class="download"
                data-state="checking"
-               data-required-roms="{{ download.required_roms | map(attribute='id') | join(' ') }}"
-               data-filename="{{ download.filename }}">
+               data-required-roms="{{ download.required_roms | map(attribute='id') | join(' ') }}">
         <h2>{{ t("seed.download.heading") }}</h2>
         <p>{{ t("seed.download.lead") }}</p>
         {% if not user and sign_in_enabled %}
@@ -122,6 +129,8 @@
 
         {% set state = download.state %}
         <form method="post" action="{{ download.ips_url }}" id="download-form">
+          {# the server refuses the download if this player has been signed out since #}
+          {% if user %}<input type="hidden" name="signed_in" value="1">{% endif %}
           {% set summary_name = summary_value("name", state.player_name) %}
           {% set summary_clubs = summary_value("clubs", download.bag_count) %}
           <details class="download-settings"
@@ -129,10 +138,11 @@
                    data-over-max="{{ 'true' if download.over_max else 'false' }}"
                    {% if download.open %}open{% endif %}>
             <summary>
+              {% set summary_bgm = bgm_summary(state, download.always_jingles) %}
               {% if download.option_defaults %}
-                {{ t("seed.download.summary", name=summary_name, clubs=summary_clubs, bgm=bgm_summary(state.bgm), swing=summary_value("swing", controls.speed_label(state.swing)), putt=summary_value("putt", controls.speed_label(state.putt)), spin=summary_value("spin", controls.spin_label(state.spin))) }}
+                {{ t("seed.download.summary", name=summary_name, clubs=summary_clubs, bgm=summary_bgm, swing=summary_value("swing", controls.speed_label(state.swing)), putt=summary_value("putt", controls.speed_label(state.putt)), spin=summary_value("spin", controls.spin_label(state.spin))) }}
               {% else %}
-                {{ t("seed.download.summary_no_defaults", name=summary_name, clubs=summary_clubs, bgm=bgm_summary(state.bgm)) }}
+                {{ t("seed.download.summary_no_defaults", name=summary_name, clubs=summary_clubs, bgm=summary_bgm) }}
               {% endif %}
               {% if download.removed %}
                 <mark class="download-removed">{{ t("seed.download.adjusted.removed", clubs=download.removed|join(" ")) }}</mark>
@@ -152,7 +162,7 @@
               </fieldset>
             {% endif %}
 
-            {{ controls.option_fieldset(state, download.option_defaults) }}
+            {{ controls.option_fieldset(state, download.option_defaults, download.always_jingles) }}
           </details>
 
           <p class="download-status" role="status" aria-live="polite"></p>
@@ -165,17 +175,20 @@
   </section>
 
   <section>
-    {% if scores_hidden %}
-      {# an open daily's scores, hidden entirely until the viewer records a round on it #}
-      <article class="closing-paragraph" data-state="scores-hidden">
-        <h2>{{ t("seed.rounds.heading") }}</h2>
+    {% if scores_hidden and round_count %}
+      {# an open daily's scores, hidden entirely until the viewer records a round on it;
+         only how many there are shows #}
+      <article class="closing-paragraph"
+               data-state="scores-hidden"
+               data-rounds="{{ round_count }}">
+        <h2>{{ t("seed.rounds.heading_count", count=round_count) }}</h2>
         <p>{{ t("seed.rounds.hidden_daily") }}</p>
       </article>
     {% elif rounds %}
       <article class="collapsible">
         <details{% if rounds_open %} open{% endif %}>
           <summary>
-            <h2>{{ t("seed.rounds.heading_count", count=rounds|length) }}</h2>
+            <h2>{{ t("seed.rounds.heading_count", count=round_count) }}</h2>
           </summary>
           {% set front = seed.holes[:9] %}
           {% set back = seed.holes[9:] %}
@@ -242,7 +255,7 @@
         </details>
       </article>
     {% else %}
-      <article class="closing-paragraph">
+      <article class="closing-paragraph" data-state="no-rounds">
         <h2>{{ t("seed.rounds.heading") }}</h2>
         <p>{{ t("seed.rounds.none") }}</p>
       </article>
@@ -277,9 +290,9 @@
               {% for hole in seed.holes %}
                 <tr>
                   <td class="num">{{ hole.number }}</td>
-                  <td>
-                    {% if hole.display_name %}{{ hole.display_name }}<br>{% endif %}
-                    <code>{{ hole.id }}</code>
+                  <td data-hole-id="{{ hole.id }}">
+                    {# a named hole shows its name alone; its id stays on the cell for whoever needs it #}
+                    {% if hole.display_name %}{{ hole.display_name }}{% else %}<code>{{ hole.id }}</code>{% endif %}
                     {% if hole.mirrored %}
                       <small data-transform="mirror"
                              title="{{ t_plain('seed.holes.mirrored_title') }}">{{ t("seed.holes.mirrored") }}</small>

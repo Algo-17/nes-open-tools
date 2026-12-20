@@ -478,6 +478,7 @@ SAVED = SavedSettings(
     swing=SwingSpeed.FAST,
     putt=SwingSpeed.SLOW,
     spin=BallSpin.BACK1,
+    always_jingles=True,
 )
 
 
@@ -490,6 +491,7 @@ def test_saved_settings_round_trip_through_json():
         "swing": "fast",
         "putt": "slow",
         "spin": "back1",
+        "always_jingles": True,
     }
     assert SavedSettings.from_json(SAVED.to_json()) == SAVED
 
@@ -518,6 +520,8 @@ def test_a_record_that_is_not_an_object_or_holds_nothing_reads_as_vanilla(data):
         ("putt", "back1"),
         ("spin", "fast"),
         ("spin", None),
+        ("always_jingles", "true"),
+        ("always_jingles", 1),
     ],
 )
 def test_an_invalid_field_reads_as_vanilla_and_keeps_the_rest(field, value):
@@ -525,7 +529,15 @@ def test_an_invalid_field_reads_as_vanilla_and_keeps_the_rest(field, value):
     loaded = SavedSettings.from_json(data)
     attr = "player_name" if field == "name" else field
     assert getattr(loaded, attr) == getattr(SavedSettings(), attr)
-    for other in ("player_name", "clubs", "bgm", "swing", "putt", "spin"):
+    for other in (
+        "player_name",
+        "clubs",
+        "bgm",
+        "swing",
+        "putt",
+        "spin",
+        "always_jingles",
+    ):
         if other != attr:
             assert getattr(loaded, other) == getattr(SAVED, other)
 
@@ -595,6 +607,18 @@ def test_an_abi_one_seed_starts_swing_putt_and_spin_off():
     assert state.player_name == "LUIGI"
 
 
+@pytest.mark.parametrize("abi, kept", [(1, False), (2, False), (3, True)])
+def test_only_an_abi_three_seed_starts_with_the_saved_jingles(abi, kept):
+    assert fit(SAVED, ClubRules(), abi=abi).state.always_jingles is kept
+
+
+@pytest.mark.parametrize("abi, saved", [(1, True), (2, True), (3, False)])
+def test_only_an_abi_three_download_changes_the_saved_jingles(abi, saved):
+    options = downloaded(swing=SwingSpeed.OFF, spin=BallSpin.OFF)
+    kept = to_save(options, ClubRules(), abi=abi, previous=SAVED)
+    assert kept.always_jingles is saved
+
+
 def downloaded(**overrides) -> PlayerOptions:
     choices = {
         "player_name": "MARIO",
@@ -608,7 +632,7 @@ def downloaded(**overrides) -> PlayerOptions:
 
 
 def test_a_download_under_default_rules_saves_every_setting():
-    saved = to_save(downloaded(), ClubRules(), abi=2, previous=SAVED)
+    saved = to_save(downloaded(), ClubRules(), abi=3, previous=SAVED)
     assert saved == SavedSettings(
         player_name="MARIO",
         clubs=frozenset({Club.W2, Club.PW, Club.PT}),

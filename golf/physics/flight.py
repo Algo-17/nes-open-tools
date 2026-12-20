@@ -99,8 +99,9 @@ def _wind_vector(
 
     Strength is `WindSpeed` times a height factor, min(height/2 + 2, 7), using
     the height's integer byte. The Y component reads cos through `LE7C3`,
-    which for directions with ($96 & $7F) >= $40 indexes past the sine table;
-    see `tables.TRIG_TABLE`.
+    which on the vanilla ROM indexes past the sine table for directions with
+    ($96 & $7F) >= $40, and on a ROM with `wind_fix` does not; see
+    `PhysicsTables.cos`.
     """
     height_factor = min((byte(ball.height, 3) >> 1) + 2, WIND_HEIGHT_CAP)
     _, strength = mul8(height_factor, speed)
@@ -111,7 +112,7 @@ def _wind_vector(
     if wind_x and is_negative(direction, 8):
         wind_x = -wind_x & MASK24
 
-    hi, lo = mul8(tables.cos_unmasked(angle), strength)
+    hi, lo = mul8(tables.cos(angle), strength)
     wind_y = (hi << 8 | lo) >> 3
     if wind_y and not is_negative((direction + 0x40) & MASK8, 8):
         wind_y = -wind_y & MASK24

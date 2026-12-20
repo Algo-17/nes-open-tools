@@ -91,6 +91,7 @@ Build a standalone editor executable with `uv run pyinstaller run_editor.spec`.
 | `golf-dump-jp <jp_rom> [out_dir]` | Extract the Mario Open Golf (JP) courses; see `docs/jp_extraction.md` |
 | `golf-write <rom> <course_dir>` | Write one course back into a ROM, packed across terrain banks 0 and 1; see `docs/multi_bank_terrain.md` |
 | `golf-transform <hole.json or course_dir> <out> <transform>...` | Apply hole transforms (mirror, hazard redraws) to a hole or course, writing new JSON; `--list` names them. See `docs/hole_transforms.md` |
+| `golf-green-scale <hole.json> <out> (--scale S \| --surface TILES)` | Shrink a hole's green about its center, moving its pins with it; `--render` writes before/after images. See `docs/feature_brush.md` |
 | `golf-visualize <tileset> <hole.json or course_dir> [out]` | Render holes to PNG |
 | `golf-render-web <courses> <out_dir>` | Render every dumped hole and its metadata for the site's rangefinder |
 
@@ -118,7 +119,7 @@ Build a standalone editor executable with `uv run pyinstaller run_editor.spec`.
 
 | Command | Description |
 |---------|-------------|
-| `golf-check [--fix]` | Run every linter, formatter check and type checker (ruff, pyright, djLint, Biome) and the American-spelling check (codespell); `--fix` formats and applies safe fixes |
+| `golf-check [--fix]` | Run every linter, formatter check and type checker (ruff, pyright, djLint, Biome, and rustfmt and Clippy where Cargo is installed) and the American-spelling check (codespell); `--fix` formats and applies safe fixes |
 | `golf-biome <biome args>` | Run the pinned Biome JS/CSS linter and formatter, downloading and hash-checking it on first use |
 | `golf-adr new/status/index/check` | Create architecture decision records, change their status and regenerate the index in `docs/adr/README.md` |
 
@@ -231,6 +232,7 @@ variables:
 | `GOLF_LOG_LEVEL` | `INFO` | The level the site logs at, as a `logging` level name; the log is JSON lines on stderr |
 | `GOLF_MYSTERY_SEEDS` | off | The mystery seed page, `/mystery`, and the generate page's link to it (`1`, `true`, `yes` or `on`); off, `/mystery` is not found |
 | `GOLF_DAILY_SECRET` | unset | The key the daily seed's PRNG seed is hashed under (ADR 0033). Set, the site generates each day's daily at 09:00 UTC; unset, it generates none. Keep it private and fixed |
+| `GOLF_DISCORD_INVITE` | unset | The community Discord server's invite, an `https` URL. Set, `/discord` redirects to it and the footer and home page link there; unset, they show no link and `/discord` is not found |
 | `GOLF_PREWARM_TRANSFORMS` | off | Fill the hole transform caches for the whole catalog in the background at startup, giving way to builds (`1`, `true`, `yes` or `on`); off, each hole fills when a seed first draws it (`docs/hole_transforms.md`) |
 
 For development, keep these in a `.env` file in the repository root (gitignored) and run
