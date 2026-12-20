@@ -1,0 +1,13 @@
+{# The way into Stream Mode (docs/stream_mode.md) from the rangefinder page and a seed's
+   yardage book. The link works by itself; `script`, which a page loads apart from its
+   viewer's, opens it at the hole shown and in a window of its saved size. #}
+{% macro link(url) %}
+  <a href="{{ url }}"
+     target="nes-open-stream"
+     data-stream-launch>{{ t("stream.launch") }}</a>
+{% endmacro %}
+
+{% macro script() %}
+  <script type="module"
+          src="{{ static_url('rangefinder/stream_launcher.js') }}"></script>
+{% endmacro %}

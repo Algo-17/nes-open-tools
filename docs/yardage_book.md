@@ -21,6 +21,7 @@ Code: `server/yardage_book.py` (the book's metadata), `server/seeds.py` (the sto
 | Pin | `seed_holes.pin_index`, the pin the hole's wind seed deals |
 | Tee-shot wind | `tee_wind` in `server/yardage_book.py`: the first swing's direction and speed |
 | Stroke index | `seed_hole_ratings`, the ranking the seed's ROM scorecard shows; left off while the seed is unrated |
+| Source | `hole_source` in `server/yardage_book.py`: a vanilla hole's ROM, course and number, or any other's author and current display name, for Stream Mode's header (`docs/stream_mode.md`) |
 
 - **One pin.** The whole-hole image has the seed's pin drawn in, and the green view
   shows that pin's flag with no way to change it. A book is open while its round is
@@ -37,7 +38,8 @@ Code: `server/yardage_book.py` (the book's metadata), `server/seeds.py` (the sto
 The seed's build hands its 18 holes to `insert_seed`, which stores each in `hole_data`
 as zlib-compressed canonical JSON under its content hash, and names the row in
 `seed_holes.data_hash` (ADR 0021, ADR 0024). A later release may transform a hole
-differently, or correct its catalog entry, so the book reads only these rows: it needs
+differently, or correct its catalog entry, so the book reads its holes only from these
+rows (only a source's names are today's, from curation and the author registry): it needs
 neither the catalog nor the hole store, and a hole the catalog has since withdrawn shows
 as the seed's ROM holds it. A hole two seeds share, such as any untransformed vanilla
 hole, is stored once, and a seed with every hole transformed adds about 20 KB.

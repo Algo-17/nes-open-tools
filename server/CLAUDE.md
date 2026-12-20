@@ -312,6 +312,9 @@ in this package.
 - The rangefinder page and a seed's yardage book share one viewer: the macros in
   `server/templates/_rangefinder.html` and the modules in `server/static/rangefinder/`.
   A change to either shows on both pages.
+- Stream Mode (`docs/stream_mode.md`) is a separate, best-effort view of the same metadata,
+  maintained with its contributor. Never hold back or complicate a rangefinder change for
+  it, and never make the viewer's code depend on it.
 - Pico's file is minified onto one line; to read it, pretty-print it into the scratchpad
   with `uv run golf-biome format --stdin-file-path=pico.css < server/static/pico.green.min.css`.
 - `server/static/site.css` holds only rules Pico has no class for, and takes its colors

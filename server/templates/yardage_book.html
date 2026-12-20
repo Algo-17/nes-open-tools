@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_rangefinder.html" as viewer %}
+{% import "_stream.html" as stream %}
 
 {% block title %}{{ t_plain("yardage_book.title", words=magic_words|join(" ")) }}{% endblock %}
 
@@ -14,8 +15,15 @@
       <h1 class="magic-words">{{ magic_words|join(" ") }}</h1>
       <p>{{ t("yardage_book.intro") }}</p>
     </hgroup>
-    <p><a href="/h/{{ seed_id }}">{{ t("yardage_book.seed_link") }}</a></p>
+    <p>
+      <a href="/h/{{ seed_id }}">{{ t("yardage_book.seed_link") }}</a>
+      <span aria-hidden="true">·</span>
+      {{ stream.link(stream_url) }}
+    </p>
   {% endcall %}
 {% endblock %}
 
-{% block scripts %}{{ viewer.scripts(rangefinder_strings) }}{% endblock %}
+{% block scripts %}
+  {{ viewer.scripts(rangefinder_strings) }}
+  {{ stream.script() }}
+{% endblock %}
