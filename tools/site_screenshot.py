@@ -53,7 +53,6 @@ examples:
   golf-site-screenshot --populate -o shots
   golf-site-screenshot @daily @round --populate --viewer unplayed -o shots
   golf-site-screenshot @daily --populate --viewer signed-out --closed -o shots
-  golf-site-screenshot "@round?net=separate" --populate -o shots
   golf-site-screenshot / /h/<seed> --database golf_site.db --login alice -o shots
   golf-site-screenshot /me --database golf_site.db --user concision -o shots
 """
@@ -268,7 +267,7 @@ def capture(
 
 def named_page(path: str, named: dict[str, str]) -> tuple[str, str]:
     """A page to capture as (file name, path): a token names a page of the placeholder
-    data, keeping any path or query after it (`@seed/book`, `@round?net=separate`)."""
+    data, keeping any path or query after it (`@seed/book`, `@round?recorded`)."""
     token = token_of(path)
     if token not in named:
         return slug(path), path

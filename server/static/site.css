@@ -1165,11 +1165,6 @@ table.scorecard.match .match-result[data-result="loss"] {
   color: var(--pico-del-color);
 }
 
-/* Strokes received, as dots on a scorecard. */
-table td.received {
-  letter-spacing: 0.1em;
-}
-
 /* The skins as a list down the page: a tied hole's row is muted, its arrow pointing at
    the hole its skin carried to. */
 article.daily-results table.skins-list tr[data-carried] > * {

@@ -20,11 +20,6 @@ from .common import not_found
 RECORDED = "recorded"
 
 
-#: which layout a daily round's net card takes while one is chosen: "separate" or
-#: "combined"
-NET_LAYOUT = "combined"
-
-
 def round_router(templates: Jinja2Templates) -> APIRouter:
     router = APIRouter()
 
@@ -97,9 +92,6 @@ def round_router(templates: Jinja2Templates) -> APIRouter:
                 "round": round_view(row, found, player.display_name, recorded),
                 "scores_hidden": hidden,
                 "net_card": None if hidden else load_net_card(db, found.public_id),
-                # TEMPORARY: ?net=separate shows the other layout, to compare the two
-                # in a browser until one is chosen
-                "net_layout": request.query_params.get("net", NET_LAYOUT),
             },
         )
 

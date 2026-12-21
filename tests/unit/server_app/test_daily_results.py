@@ -299,23 +299,6 @@ def attribute_values(page: str, name: str) -> list[str]:
     return re.findall(rf'{name}="(-?\d+)"', page)
 
 
-def test_separate_shows_the_net_card_under_the_nines(site, daily):
-    round_id = play(site, daily, "dee", 5, 12)
-    site.get("/auth/login", params={"as": "dee"})
-    page = site.get(f"/r/{round_id}", params={"net": "separate"}).text
-    assert 'class="net-card"' in page
-    handicap = int(attribute_values(page, "data-handicap")[0])
-    received = [int(r) for r in attribute_values(page, "data-received")]
-    assert len(received) == 18 and sum(received) == handicap
-    # strokes land on the lowest stroke indexes
-    indexes = [int(i) for i in attribute_values(page, "data-stroke-index")]
-    assert sorted(indexes) == list(range(1, 19))
-    assert all(
-        (r > 0) == (si <= handicap) for r, si in zip(received, indexes, strict=True)
-    )
-    assert "with-net" not in page
-
-
 def nine_tables(page: str) -> list[str]:
     return re.findall(r'<table class="nine[^"]*">(.*?)</table>', page, re.S)
 
@@ -327,12 +310,11 @@ def net_cells(html: str) -> list[str]:
     ]
 
 
-def test_a_daily_rounds_page_shows_each_net_after_its_gross_by_default(site, daily):
+def test_a_daily_rounds_page_shows_each_net_after_its_gross(site, daily):
     round_id = play(site, daily, "dee", 5, 12)
     site.get("/auth/login", params={"as": "dee"})
     page = site.get(f"/r/{round_id}").text
     assert page.count("with-net") == 2
-    assert 'class="net-card"' not in page
     handicap = int(attribute_values(page, "data-handicap")[0])
     received = [int(r) for r in attribute_values(page, "data-received")]
     nets = [int(n) for n in attribute_values(page, "data-net")]
@@ -381,9 +363,8 @@ def test_an_ordinary_round_has_no_net_card(site, daily, manifests):
     seed = store_seed(state.db, manifests[0])
     round_id = play(site, seed, "dee", 5, 12)
     site.get("/auth/login", params={"as": "dee"})
-    for layout in ("separate", "combined"):
-        page = site.get(f"/r/{round_id}", params={"net": layout}).text
-        assert "data-received" not in page
+    page = site.get(f"/r/{round_id}").text
+    assert "data-received" not in page
 
 
 def test_an_open_dailys_net_card_is_hidden_from_a_player_who_has_not_played(
