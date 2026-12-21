@@ -133,6 +133,22 @@ def test_a_player_who_played_sees_the_index_their_round_stored(site):
     assert sum(received) == int(handicap.replace("+", "-"))
 
 
+def test_a_plus_handicap_gives_strokes_back_as_plus_ones(site):
+    seed_id = first_run(site)
+    # a plus 5 index, better than scratch
+    set_stored_index(site, seed_id, "ann", -5.0)
+    site.get("/auth/login", params={"as": "ann"})
+    page = seed_page(site, seed_id)
+    handicap = attribute(page, "data-handicap")
+    assert handicap is not None and handicap.startswith("+")
+    cells = re.findall(r'data-received="(-?\d+)">([^<]*)</td>', page)
+    assert len(cells) == 18
+    given_back = [shown for received, shown in cells if int(received) < 0]
+    assert given_back and all(shown.startswith("+") for shown in given_back)
+    assert all(shown == "" for received, shown in cells if int(received) == 0)
+    assert len(given_back) == int(handicap[1:])
+
+
 def test_a_player_who_has_not_played_sees_their_index_now(site):
     seed_id = first_run(site)
     site.get("/auth/login", params={"as": "cy"})

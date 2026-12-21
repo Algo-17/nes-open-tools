@@ -191,11 +191,9 @@ in this package.
   page, through `_net_card.html`) and a match's card with `load_match_card`
   (`match.html`), all only where `scores_hidden` lets the viewer see scores. Every start
   rescores the days that should have matches and have none (`rescore_unmatched_days`),
-  since migration 14 empties `daily_matches` and a migration cannot score. The round
-  page's `?net=separate` and `NET_LAYOUT` in `server/routes/round_pages.py` are temporary, for players' feedback on the net card's
-  layout (`docs/competitive/implementation_plan.md`, task 35). `scores_hidden` is the one rule
-  for hiding an open daily's scores from a viewer who has not played it, on the seed
-  page and other players' round pages. A rerun and a day's withdrawal and restoration
+  since migration 14 empties `daily_matches` and a migration cannot score.
+  `scores_hidden` is the one rule for hiding an open daily's scores from a viewer who
+  has not played it, on the seed page and other players' round pages. A rerun and a day's withdrawal and restoration
   are admin actions here, logged through `server/audit.py`; a rerun withdraws the old
   seed's downloads through `withdraw_seed_on`, in its transaction.
 - `server/ratings.py` is the only code that writes `ratings_runs`, `ratings_effects`,
@@ -506,7 +504,7 @@ a net card, needs some to show. `--populate` fills the database before capturing
 named `@seed` in the paths, today's daily with a field of twelve rated players and
 production-like display names (`@daily`), the viewer's round on it (`@round`) and their
 match against a rival in the field (`@match`). A
-token keeps a path or query after it, as `@seed/book` or `"@round?net=separate"`. It
+token keeps a path or query after it, as `@seed/book` or `"@round?recorded"`. It
 fixes the app's clock inside the day's window and runs no rollover, so the placeholder
 day is the one stored. `--viewer` picks who looks: a player in the field (`played`, the
 default), a signed-in player outside it (`unplayed`), or nobody (`signed-out`).

@@ -16,10 +16,9 @@
      the CSS shows both or neither, by screen width. #}
   {% macro nine_table(nine, total_label, totals=none, first=0) %}
     {% set fairways = round.stats_recorded %}
-    {# combined: a daily round's net card in the nines, the scores together - gross, net
-       (blank where strokes received left the hole as it was) and points - and then the
-       stats #}
-    {% set net_columns = net_card and net_layout == "combined" %}
+    {# a daily round's net card in the nines, the scores together - gross, net (blank
+       where strokes received left the hole as it was) and points - and then the stats #}
+    {% set net_columns = net_card %}
     {% if net_columns %}
       {% set received = net_card.received[first:first + 9] %}
       {% set nine_nets = net_card.nets[first:first + 9] %}
@@ -162,7 +161,7 @@
     {# another player's round on an open daily the viewer has not played #}
     <p class="round-hidden" data-state="scores-hidden">{{ t("round.hidden_daily") }}</p>
   {% else %}
-    {% if net_card and net_layout == "combined" %}{{ net.summary(net_card) }}{% endif %}
+    {% if net_card %}{{ net.summary(net_card) }}{% endif %}
     <div class="nines">
       {{ nine_table(round.front, t("round.holes.front_total")) }}
       {{ nine_table(round.back, t("round.holes.back_total"), round, 9) }}
@@ -173,7 +172,6 @@
         {{- t("round.penalty_strokes", count=round.penalty_strokes) -}}
       </p>
     {% endif %}
-    {% if net_card and net_layout == "separate" %}{{ net.separate(net_card, round) }}{% endif %}
   {% endif %}
   {% if round.recorded %}
     {# arrived from the scan that recorded this round: confirm it once, then leave the address

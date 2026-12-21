@@ -320,9 +320,10 @@
                     <td class="num"
                         data-stroke-index="{{ stroke_index }}">{{ stroke_index }}</td>
                     {% if rating.handicap %}
+                      {# as golf writes a handicap: a stroke given back is +1, like the plus
+                         handicap it comes from, never a minus #}
                       {% set received = rating.handicap.received[loop.index0] %}
-                      <td class="num"
-                          data-received="{{ received }}">{% if received %}{{ received }}{% endif %}</td>
+                      <td class="num" data-received="{{ received }}">{% if received %}{{ received | golf_figure(0) }}{% endif %}</td>
                     {% endif %}
                   {% endif %}
                 </tr>

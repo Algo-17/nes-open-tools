@@ -353,7 +353,7 @@ note = "hole table column header; the hole's stroke index, 1 the hole that recei
 text = "HDCP"
 
 [seed.holes.strokes_received]
-note = "hole table column header, signed-in players only; handicap strokes the viewer receives on the hole (negative: gives one back); the footer totals their handicap"
+note = "hole table column header, signed-in players only; handicap strokes the viewer receives on the hole, or for a plus handicap gives back (shown +1, as the handicap is written); the footer totals their handicap"
 text = "Strokes"
 
 [seed.holes.source_rom]
