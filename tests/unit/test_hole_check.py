@@ -198,3 +198,51 @@ def test_publishing_runs_the_green_rules():
     hole = good_hole()
     hole.metadata["flag_positions"][2] = {"x_offset": 0, "y_offset": 0}
     assert any(problem.startswith("pin 3") for problem in hole_problems(hole))
+
+
+def test_a_pin_is_placed_as_the_game_places_it():
+    # the physics model's pin, checked against the ROM, keeps only the pixel's low byte
+    from golf.physics import Flag
+
+    hole = good_hole()
+    for green_y in range(200, 256):
+        hole.green_y = green_y
+        for offset in range(0, 192):
+            hole.metadata["flag_positions"][0] = {"x_offset": 96, "y_offset": offset}
+            pixel = hole_check.pin_pixel(green_y, offset)
+            assert Flag.for_pin(hole, 0).y >> 8 == pixel & 0xFF
+
+
+@pytest.mark.parametrize(
+    "green_y, y_offset, ok",
+    [
+        # 255: the last pixel a byte holds
+        (247, 64, True),
+        # 256 wraps to 0
+        (248, 64, False),
+        # the eighths carry a pixel only at 7: 248 + 7, then + 1
+        (248, 63, False),
+        (248, 62, True),
+        # the corner fits but the pin does not: the bug a corner-only check let through
+        (250, 100, False),
+    ],
+)
+def test_a_pin_past_pixel_255_is_a_problem(green_y, y_offset, ok):
+    hole = good_hole()
+    hole.green_y = green_y
+    for flag in hole.metadata["flag_positions"]:
+        flag["y_offset"] = y_offset
+    problems = [p for p in hole_problems(hole) if "past pixel 255" in p]
+    if ok:
+        assert problems == []
+    else:
+        assert [p.split(" lands")[0] for p in problems] == [
+            f"pin {n}" for n in (1, 2, 3, 4)
+        ]
+
+
+def test_a_green_with_a_bad_corner_is_one_problem_not_four():
+    hole = good_hole()
+    hole.green_y = 300
+    problems = hole_problems(hole)
+    assert len(problems) == 1 and "green's position" in problems[0]

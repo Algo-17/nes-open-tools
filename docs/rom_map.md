@@ -89,7 +89,7 @@ Byte-level layout of the course data banks: the `nes-open-golf-rom-layout` skill
 | Topic | Bank | Start here | Doc |
 |---|---|---|---|
 | Hole setup | 15 | `$DA90` `InitHole`, `$DAB4` `LoadHoleParameters`, `$DB5D` `LoadTerrainAndAttrs`, `$DB3F` `CalcFlagXPosition` | `wram_expansion.md` |
-| Pin position | 15 | `$DB15` in `InitHole`: `JSR LSFR_RNG_ALGO`, `AND #$03` picks one of the hole's four flag offsets, read at `$DB21` (`$E02F,Y`) and `$DB40` (`$DF57,Y`) | `seeded_wind.md`, `tournament_days.md` |
+| Pin position | 15 | `$DB15` in `InitHole`: `JSR LSFR_RNG_ALGO`, `AND #$03` picks one of the hole's four flag offsets, read at `$DB21` (`$E02F,Y`) and `$DB40` (`$DF57,Y`), and added to the green's corner (`$A3`/`$A4`) in one byte at `$DB2A` and `$DB48`, the carry dropped, so a pin past pixel 255 wraps to the top of the map. The overhead flag and green markers draw from those bytes with a high byte of 0 (`$8E9D`, `$8EB1`); the putting view measures the ball from the corner in 16 bits (`$9531`) | `seeded_wind.md`, `tournament_days.md` |
 | Pointer and metadata tables | 15 | `$DBBB`-`$E106` (course offsets, terrain/greens pointers, par, distance, tee, green, flags) | rom-layout skill |
 | Stroke indexes (the scorecard's handicap column) | 15, 2 | `$DDDD` `HandicapIndexTable`: 54 bytes, 18 a course for all three courses (Japan, US, UK), indexed by global hole; its only reader found is the scorecard, bank 2 `$AF08` in `DrawScorecardScreen`, Y from `CourseHoleOffsetTable[CurrCourse]` at `$AEBC`. The randomizer writes course 1's 18 at finishing (`stroke_indexes` patch) | `patch_stack.md`, ADR 0036 |
 | Terrain decompression | 15 | `$E107` `DecompressTerrain`; tables `$E1AC`-`$E3AB` | `golf/core/compression.md` |

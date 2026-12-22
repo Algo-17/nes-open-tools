@@ -42,9 +42,13 @@ is run from source. Load it in an emulator, or reload it after building again.
 Check runs the checks publishing a hole runs (`golf/formats/hole_check.py`), on the hole
 without the rows the editor has hidden. Some are what a ROM can hold: an even height of
 30-60 rows and the scroll limit that goes with it, every tile a real one (no placeholder
-left), par 3-5, distance 1-999, handicap 1-18, the tee inside the hole, four pins, and
-that the hole compresses. The others are what makes a green playable, set to the least
-any vanilla green has, so every vanilla hole passes:
+left), par 3-5, distance 1-999, handicap 1-18, the tee inside the hole, four pins, each
+within the top 256 pixels of the course, and that the hole compresses. The game adds a
+pin's offset to the green's corner in one byte, so a pin past pixel 255 wraps to the
+top of the map, where the flag is not drawn and the distance to it reads hundreds of
+yards; a green whose corner is above 256 can still put its pins past it. The others are
+what makes a green playable, set to the least any vanilla green has, so every vanilla
+hole passes:
 
 - **The putting surface's safe zone.** At least 3 tiles of fringe or rough between the
   putting surface (any tile that is neither) and the top of the green's grid, and 2 at
