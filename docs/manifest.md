@@ -450,7 +450,8 @@ given beside the settings it resolved to.
 9. **SRAM magic.** Two bytes, each uniform over `$01`-`$FE`, high byte first.
 10. **Colors.** The dress and the signpost brick each come from `draw_family_color`
     (`golf/core/palettes.py`): a family drawn by its weight, then one of its colors
-    uniformly. Every family weighs 1 but the dress's `white`, which weighs 0.5. The
+    uniformly. Every family weighs 1 but the dress's `white`, which weighs 1/11, so 1 dress in 100
+    is white. The
     roof is one of `ROOF_COLORS`, drawn uniformly, with no families.
 
 The par mix, the holes, the two transforms, the wind directions, wind speeds, music, magic words, SRAM magic, dress color, signpost color and roof color each draw from their own generator,
