@@ -187,11 +187,18 @@ def pin_byte_problems(
     for number, flag in enumerate(flags, start=1):
         x = pin_pixel(green_x, flag["x_offset"])
         y = pin_pixel(green_y, flag["y_offset"])
-        if x > 0xFF or y > 0xFF:
-            edge, move = ("top", "up") if y > 0xFF else ("left", "left")
+        over = [
+            (edge, f"{move} {pixel - 0xFF}")
+            for edge, move, pixel in (("top", "up", y), ("left", "left", x))
+            if pixel > 0xFF
+        ]
+        if over:
+            edges = " and ".join(edge for edge, _ in over)
+            moves = " and ".join(move for _, move in over)
             problems.append(
                 f"pin {number} lands at ({x}, {y}) on the course, past pixel 255, "
-                f"and would wrap to the {edge} of the map: move the green {move}"
+                f"and would wrap to the {edges} of the map: move the green {moves} "
+                f"pixels, or the pin {moves} greens tiles"
             )
     return problems
 

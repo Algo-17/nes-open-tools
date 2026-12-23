@@ -246,3 +246,14 @@ def test_a_green_with_a_bad_corner_is_one_problem_not_four():
     hole.green_y = 300
     problems = hole_problems(hole)
     assert len(problems) == 1 and "green's position" in problems[0]
+
+
+def test_a_pin_past_both_edges_says_how_far_to_move_on_each():
+    hole = good_hole()
+    hole.green_x, hole.green_y = 250, 250
+    hole.metadata["flag_positions"][0] = {"x_offset": 64, "y_offset": 80}
+    (problem,) = [p for p in hole_problems(hole) if p.startswith("pin 1 ")]
+    assert problem.endswith(
+        "wrap to the top and left of the map: move the green up 5 and left 3 "
+        "pixels, or the pin up 5 and left 3 greens tiles"
+    )
