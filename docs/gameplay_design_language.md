@@ -21,7 +21,8 @@ ROM at medium swing speed unless stated; a pixel is 2 yards.
   dark ones 2.5x and light ones 2x, and less the slower the ball goes: the opposite of
   a real green ([green_slope_physics.md](green_slope_physics.md)).
 - **Every hole plays up the screen.** `GreenY` is 8-bit and the tee's Y 16-bit, so the
-  green sits in the top 256 pixels (32 rows) and a hole grows by adding rows at the
+  green, and every pin on it, sits in the top 256 pixels (32 rows): a pin past 255 wraps
+  to the top of the map (`$DB2A`; Check refuses it). A hole grows by adding rows at the
   bottom ([putting_practice.md](putting_practice.md)). Vanilla green boxes sit at y
   15-90 and tees at y 146-314. A hole cannot play down the screen or sideways as its main
   direction. Much of the repo assumes this: wind `$00` is a tailwind and `$80` a headwind

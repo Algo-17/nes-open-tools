@@ -126,7 +126,8 @@ def hole_problems(hole: HoleData) -> list[str]:
     for name, low, high in (("distance", 1, 999), ("handicap", 1, 18)):
         if not _is_int(metadata.get(name), low, high):
             problems.append(f"{name} must be {low}-{high}, got {metadata.get(name)!r}")
-    if not (_is_int(hole.green_x, 0, 0xFF) and _is_int(hole.green_y, 0, 0xFF)):
+    green_fits = _is_int(hole.green_x, 0, 0xFF) and _is_int(hole.green_y, 0, 0xFF)
+    if not green_fits:
         problems.append(
             f"the green's position must be bytes, got {hole.green_x!r}, {hole.green_y!r}"
         )
@@ -156,8 +157,49 @@ def hole_problems(hole: HoleData) -> list[str]:
             f"flag_positions must be {PINS} pins with byte x_offset and y_offset"
         )
         flags = []
+    if green_fits:
+        problems += pin_byte_problems(hole.green_x, hole.green_y, flags)
     if not greens:
         problems += green_problems(hole.greens, flags)
+    return problems
+
+
+def pin_pixel(green: int, offset: int) -> int:
+    """The whole pixel of a pin on the course along one axis, as `InitHole` computes
+    it ($DB1C-$DB5B) before keeping only its low byte: the green's corner plus the
+    offset's pixel, plus one when the offset's eighths, stored as `(offset & 7) << 5`
+    plus $28, carry."""
+    return green + (offset >> 3) + ((((offset & 7) << 5) + 0x28) >> 8)
+
+
+def pin_byte_problems(
+    green_x: int, green_y: int, flags: list[dict[str, int]]
+) -> list[str]:
+    """The pins whose place on the course is past pixel 255 on either axis.
+
+    The game adds a pin's offset to the green's corner in one byte ($DB2A, $DB48) and
+    drops the carry, so such a pin wraps to the top (or left) of the map: the flag is
+    not drawn and the distance to it reads hundreds of yards. A green whose corner is
+    a byte can still put its pins past it; only the pins' own bytes count, since the
+    putting view measures the ball from the corner in 16 bits ($9523).
+    """
+    problems = []
+    for number, flag in enumerate(flags, start=1):
+        x = pin_pixel(green_x, flag["x_offset"])
+        y = pin_pixel(green_y, flag["y_offset"])
+        over = [
+            (edge, f"{move} {pixel - 0xFF}")
+            for edge, move, pixel in (("top", "up", y), ("left", "left", x))
+            if pixel > 0xFF
+        ]
+        if over:
+            edges = " and ".join(edge for edge, _ in over)
+            moves = " and ".join(move for _, move in over)
+            problems.append(
+                f"pin {number} lands at ({x}, {y}) on the course, past pixel 255, "
+                f"and would wrap to the {edges} of the map: move the green {moves} "
+                f"pixels, or the pin {moves} greens tiles"
+            )
     return problems
 
 
