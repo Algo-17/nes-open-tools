@@ -39,22 +39,25 @@ class TestColors:
     def test_no_black_hair_or_skin(self):
         assert not set(DRESS_COLORS) & (NES_BLACK_ENTRIES | {HAIR, SKIN})
 
-    def test_white_is_its_own_family_at_half_weight(self):
+    def test_white_is_its_own_family_drawn_one_time_in_a_hundred(self):
         weights = {family.name: family.weight for family in DRESS_COLOR_FAMILIES}
         (white,) = [f for f in DRESS_COLOR_FAMILIES if f.name == "white"]
         assert white.colors == (0x30,)
-        assert weights.pop("white") == 0.5
+        white_weight = weights.pop("white")
         assert set(weights.values()) == {1.0}
+        assert white_weight / (white_weight + sum(weights.values())) == pytest.approx(
+            0.01
+        )
 
     def test_draw_family_color_draws_a_curated_color(self):
         rng = random.Random(0)
         draws = [draw_family_color(DRESS_COLOR_FAMILIES, rng) for _ in range(2000)]
         assert set(draws) <= set(DRESS_COLORS)
-        # nine families at weight 1 and white at 0.5: white 0.5/9.5, red 1/9.5
+        # nine families at weight 1 and white at 1/11: white 1/100, red 11/100
         white = draws.count(0x30) / len(draws)
         red = sum(draws.count(color) for color in (0x06, 0x16, 0x26)) / len(draws)
-        assert 0.035 < white < 0.07
-        assert 0.085 < red < 0.125
+        assert 0.002 < white < 0.02
+        assert 0.09 < red < 0.13
         assert white < red
 
     def test_every_color_is_an_nes_color(self):
